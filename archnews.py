@@ -83,6 +83,7 @@ class Settings:
     ai_effort: str
     sources: list[dict]
     rules: dict
+    password: str = ""
 
     @classmethod
     def load(cls) -> "Settings":
@@ -108,6 +109,7 @@ class Settings:
             ai_effort=str(ai.get("effort", "medium")),
             sources=c.get("sources", []),
             rules=load_toml("rules.toml"),
+            password=os.environ.get("SITE_PASSWORD") or str(c.get("website", {}).get("password", "")),
         )
 
 
@@ -412,10 +414,36 @@ def publish(con: sqlite3.Connection, cfg: Settings, today: str, new_ids: list[st
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(data)
+    if cfg.password:
+        build_locked(out, data, stamp, cfg.password)
     if new_ids:
         (out / "daily").mkdir(exist_ok=True)
         day = [d for d in data if d["id"] in set(new_ids)]
         (out / "daily" / f"{today}.json").write_text(json.dumps(day, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def build_locked(out: Path, data: list, stamp: str, password: str) -> None:
+    """Builds web/: the password-page copy of the site for publishing. The news is encrypted with the password."""
+    import base64
+    import os
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    web = HERE / "web"
+    if web.exists():
+        shutil.rmtree(web)
+    web.mkdir()
+    salt, iv, iters = os.urandom(16), os.urandom(12), 200_000
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iters).derive(password.encode())
+    plain = json.dumps({"news": data, "updated": stamp}, ensure_ascii=False).encode()
+    box = AESGCM(key).encrypt(iv, plain, None)
+    enc = lambda b: base64.b64encode(b).decode()
+    locked = {"salt": enc(salt), "iv": enc(iv), "iter": iters, "data": enc(box)}
+    (web / "data.js").write_text("window.NEWS_LOCKED = " + json.dumps(locked) + ";\n", encoding="utf-8")
+    shutil.copyfile(HERE / "template" / "index.html", web / "index.html")
+    if (out / "photos").exists():
+        shutil.copytree(out / "photos", web / "photos")
+    (web / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
 
 
 def prune_photos(con: sqlite3.Connection, cfg: Settings, now: dt.datetime) -> None:
