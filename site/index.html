@@ -31,7 +31,7 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 // Tiny stand-in for the hosted dashboard's data layer, so the same page code runs from a plain file.
 (function(){
   const draws = {}, calcs = {};
-  const NEWS = Array.isArray(window.NEWS) ? window.NEWS : [];
+  let NEWS = Array.isArray(window.NEWS) ? window.NEWS : [];
   window.d3 = { max: (a, f) => Math.max(...a.map(f)) };
   window.dash = {
     colors: ['#7b3fe4', '#ff5a36', '#13a35a', '#2a5bd7', '#ffc21a'],
@@ -42,6 +42,7 @@ body{padding:20px;max-width:1280px;margin:0 auto}
       document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => draws[name] && draws[name](el));
     },
     onData: (f) => f(),
+    _set: (rows) => { NEWS = rows; },
     _all: () => Object.keys(draws).forEach((k) => window.dash.draw(k))
   };
   let w = 0;
@@ -298,6 +299,20 @@ const dayLabel = (d) => {
   return 'Earlier';
 };
 
+
+// ---- Archive: older stories load only when needed (All dates, search, Starred).
+let archiveState = window.NEWS_ALL ? 'ready' : 'none';
+function needArchive() {
+  if (archiveState !== 'none') return;
+  if (!window.NEWS_TOTAL || window.NEWS_TOTAL <= (window.NEWS || []).length) { archiveState = 'ready'; return; }
+  archiveState = 'loading';
+  const sc = document.createElement('script');
+  sc.src = 'archive.js';
+  sc.onload = () => { archiveState = 'ready'; if (Array.isArray(window.NEWS_ALL)) { dash._set(window.NEWS_ALL); dash._all(); } };
+  sc.onerror = () => { archiveState = 'none'; };
+  document.head.append(sc);
+}
+
 dash.calc('totals', {
   inputs: ['news'],
   title: 'Story totals',
@@ -475,7 +490,7 @@ dash.draw('topics', (box) => {
     sb.type = 'button';
     sb.setAttribute('aria-pressed', String(!!window.anState.starred));
     sb.append(document.createTextNode('\u2605 Starred'), el('span', 'an-n', String(n.data.filter((r) => stars.has(r.id)).length)));
-    sb.addEventListener('click', () => { window.anState.starred = !window.anState.starred; rerender(); });
+    sb.addEventListener('click', () => { window.anState.starred = !window.anState.starred; if (window.anState.starred) needArchive(); rerender(); });
     box.append(sb);
   }
   const rows = b.status === 'ok' && Array.isArray(b.data) ? b.data : TOPICS.map((category) => ({ category, stories: null }));
@@ -518,7 +533,7 @@ dash.draw('tools', (box) => {
   d.title = 'Show stories older than 7 days too';
   d.setAttribute('aria-pressed', String(!!window.anState.allDates));
   d.style.marginRight = '6px';
-  d.addEventListener('click', () => { window.anState.allDates = !window.anState.allDates; dash.draw('tools'); rerender(); });
+  d.addEventListener('click', () => { window.anState.allDates = !window.anState.allDates; if (window.anState.allDates) needArchive(); dash.draw('tools'); rerender(); });
   box.prepend(d);
 });
 
@@ -590,6 +605,7 @@ dash.draw('more', (btn) => {
 document.querySelectorAll('.an-search').forEach((inp) => {
   inp.addEventListener('input', () => {
     window.anState.q = inp.value;
+    if (inp.value.trim()) needArchive();
     rerender();
   });
 });

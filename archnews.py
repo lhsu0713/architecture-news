@@ -39,6 +39,8 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 UA = "Mozilla/5.0 (compatible; ArchitectureNews/1.0; personal news reader)"
+RECENT_DAYS = 14  # days of stories loaded with the page; older ones load on request
+
 TOPICS = ["Projects & precedents", "Ideas & concepts", "Competitions & awards",
           "Sustainability & materials", "Industry & policy"]
 REGIONS = {
@@ -136,6 +138,7 @@ CREATE TABLE IF NOT EXISTS stories (
   score REAL
 );
 CREATE INDEX IF NOT EXISTS idx_title_key ON stories(title_key);
+CREATE TABLE IF NOT EXISTS skipped (url TEXT PRIMARY KEY, title_key TEXT, day TEXT);
 """
 
 
@@ -166,7 +169,9 @@ def next_id(con: sqlite3.Connection) -> str:
 
 
 def known(con: sqlite3.Connection, url: str, title: str) -> bool:
-    return con.execute("SELECT 1 FROM stories WHERE url=? OR title_key=?", (url, title_key(title))).fetchone() is not None
+    k = title_key(title)
+    return (con.execute("SELECT 1 FROM stories WHERE url=? OR title_key=?", (url, k)).fetchone() is not None
+            or con.execute("SELECT 1 FROM skipped WHERE url=? OR title_key=?", (url, k)).fetchone() is not None)
 
 
 # ---------------------------------------------------------------- collecting
@@ -493,9 +498,14 @@ def publish(con: sqlite3.Connection, cfg: Settings, today: str, new_ids: list[st
     data = rows(con)
     stamp = dt.datetime.now(cfg.tz).strftime("%-d %b %Y, %H:%M") if sys.platform != "win32" \
         else dt.datetime.now(cfg.tz).strftime("%d %b %Y, %H:%M")
+    # The page loads only the last RECENT_DAYS days (data.js). The full archive (archive.js) loads only
+    # when you ask for it: "All dates", search, or Starred. This keeps the page light as the archive grows.
+    since = (dt.datetime.now(cfg.tz) - dt.timedelta(days=RECENT_DAYS)).strftime("%Y-%m-%d")
+    recent = [d for d in data if max(d.get("added") or "", d.get("date") or "") >= since]
     (out / "data.js").write_text(
-        "window.NEWS = " + json.dumps(data, ensure_ascii=False) + ";\nwindow.NEWS_UPDATED = " + json.dumps(stamp) + ";\n",
-        encoding="utf-8")
+        "window.NEWS = " + json.dumps(recent, ensure_ascii=False) + ";\nwindow.NEWS_UPDATED = " + json.dumps(stamp)
+        + ";\nwindow.NEWS_TOTAL = " + str(len(data)) + ";\n", encoding="utf-8")
+    (out / "archive.js").write_text("window.NEWS_ALL = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
     (out / "news.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.copyfile(HERE / "template" / "index.html", out / "index.html")
     if (HERE / "template" / "app").exists():  # app icon and home-screen settings
