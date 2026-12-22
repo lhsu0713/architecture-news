@@ -160,7 +160,10 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-daybar strong{font-weight:600;margin-right:auto}
 .an-cal{max-width:none;max-height:none;padding:12px 16px 14px}
 .an-cal-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.an-cal-head strong{font-family:var(--font-anthropic-serif);font-weight:400;font-size:18px;order:-1;margin-right:auto}
+.an-cal-pick{order:-1;margin-right:auto;display:flex;gap:4px;align-items:center}
+.an-cal-sel{font-family:var(--font-anthropic-serif);font-size:18px;color:var(--color-fg);background-color:transparent;border:1px solid transparent;border-radius:8px;padding:2px 22px 2px 6px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 11px) 55%,calc(100% - 6px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.an-cal-sel:hover,.an-cal-sel:focus-visible{border-color:var(--color-border-line);background-color:var(--color-panel)}
+.an-cal-sel option{font-family:var(--font-anthropic-sans);font-size:15px}
 .an-cal-nav{border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);font-size:18px;line-height:1;width:32px;height:32px;border-radius:999px;cursor:pointer}
 .an-cal-nav:hover:not(:disabled){background:var(--color-panel)}
 .an-cal-nav:disabled{opacity:.3;cursor:default}
@@ -618,7 +621,31 @@ dash.draw('archive', (box) => {
     b.addEventListener('click', () => { s.calMonth = target; dash.draw('archive'); });
     return b;
   };
-  head.append(nav('\u2039', months[mi - 1], 'Earlier month'), el('strong', null, fmtMonth(s.calMonth + '-15')), nav('\u203A', months[mi + 1], 'Later month'));
+  // Month and year pickers. Months without stories are greyed out.
+  const [cy, cm] = s.calMonth.split('-');
+  const years = [...new Set(months.map((x) => x.slice(0, 4)))].sort().reverse();
+  const pick = el('div', 'an-cal-pick');
+  const mSel = el('select', 'an-cal-sel');
+  mSel.setAttribute('aria-label', 'Month');
+  for (let i = 1; i <= 12; i++) {
+    const key = `${cy}-${String(i).padStart(2, '0')}`;
+    const o = new Option(new Date(Date.UTC(2000, i - 1, 15)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }), key);
+    o.disabled = !months.includes(key);
+    mSel.append(o);
+  }
+  mSel.value = s.calMonth;
+  mSel.onchange = () => { s.calMonth = mSel.value; dash.draw('archive'); };
+  const ySel = el('select', 'an-cal-sel');
+  ySel.setAttribute('aria-label', 'Year');
+  years.forEach((yy) => ySel.append(new Option(yy, yy)));
+  ySel.value = cy;
+  ySel.onchange = () => {
+    const same = `${ySel.value}-${cm}`;
+    s.calMonth = months.includes(same) ? same : (months.filter((x) => x.startsWith(ySel.value)).pop() || s.calMonth);
+    dash.draw('archive');
+  };
+  pick.append(mSel, ySel);
+  head.append(nav('\u2039', months[mi - 1], 'Earlier month'), pick, nav('\u203A', months[mi + 1], 'Later month'));
   const grid = el('div', 'an-cal-grid');
   const [y, m] = s.calMonth.split('-').map(Number);
   const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
