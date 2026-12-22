@@ -8,7 +8,10 @@ async function token(pw) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function page(wrong) {
+const MAX_TRIES = 10;        // wrong passwords allowed per hour, per internet address
+const LOCK_SECONDS = 3600;
+
+function page(wrong, locked) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Architecture News</title>
@@ -27,7 +30,7 @@ p{margin:0;min-height:1.3em;color:#ff5a36;font-size:14px}
 <h1>Architecture News</h1>
 <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus aria-label="Password">
 <button type="submit">Open</button>
-<p role="alert">${wrong ? "Wrong password, try again." : ""}</p>
+<p role="alert">${locked ? "Too many wrong tries. Please wait an hour and try again." : wrong ? "Wrong password, try again." : ""}</p>
 </form></body></html>`;
 }
 
@@ -41,8 +44,15 @@ export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
   if (url.pathname === "/__login" && request.method === "POST") {
+    // Limit wrong tries, counted in the same KV store as the stars (when it is switched on).
+    const kv = env.STARS;
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const tryKey = `tries:${ip}`;
+    const tries = kv ? parseInt((await kv.get(tryKey)) || "0", 10) : 0;
+    if (tries >= MAX_TRIES) return html(page(false, true), 429);
     const form = await request.formData();
     if (String(form.get("password") || "") === password) {
+      if (kv && tries) await kv.delete(tryKey);
       return new Response(null, {
         status: 303,
         headers: {
@@ -51,7 +61,8 @@ export async function onRequest({ request, env, next }) {
         },
       });
     }
-    return html(page(true), 401);
+    if (kv) await kv.put(tryKey, String(tries + 1), { expirationTtl: LOCK_SECONDS });
+    return html(page(true, tries + 1 >= MAX_TRIES), 401);
   }
 
   const cookies = request.headers.get("Cookie") || "";
@@ -62,5 +73,5 @@ export async function onRequest({ request, env, next }) {
     out.headers.set("X-Robots-Tag", "noindex, nofollow");
     return out;
   }
-  return html(page(false), 401);
+  return html(page(false, false), 401);
 }

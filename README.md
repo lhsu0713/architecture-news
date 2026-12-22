@@ -46,7 +46,7 @@ GitHub Pages sites are always public. For a password-locked dashboard:
 5. Open `https://architecture-news.pages.dev` and type the password on the password page. Each device stays signed in for a
    year. On a phone, add the page to your home screen.
 
-To change the password, change the `SITE_PASSWORD` secret and run the workflow again. This is simple protection, good for
+After 10 wrong tries from one internet address, the page refuses for an hour. To change the password, change the `SITE_PASSWORD` secret and run the workflow again. This is simple protection, good for
 keeping a personal page out of sight; it isn't meant for secrets.
 
 To change sources or rules on GitHub, open the file in the repository, press the pencil icon, edit, and commit.
