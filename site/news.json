@@ -606,9 +606,9 @@
   "tags": "cabin, house",
   "image": "photos/n60.jpg",
   "image_note": "Photo from the story on designboom",
-  "buzz": 0.0,
-  "buzz_note": "",
-  "buzz_day": "",
+  "buzz": 3.0,
+  "buzz_note": "Covered by 2 sites",
+  "buzz_day": "2026-12-22",
   "when": "21 Dec 2026"
  },
  {
@@ -714,9 +714,9 @@
   "tags": "tower, manchester",
   "image": "photos/n40.jpg",
   "image_note": "Photo from the story on The Architects' Journal",
-  "buzz": 0.0,
-  "buzz_note": "",
-  "buzz_day": "",
+  "buzz": 9.0,
+  "buzz_note": "Most read on The Architects' Journal",
+  "buzz_day": "2026-12-22",
   "when": "21 Dec 2026"
  },
  {
@@ -732,9 +732,9 @@
   "tags": "prize, riba",
   "image": "photos/n39.jpg",
   "image_note": "Photo from the story on The Architects' Journal",
-  "buzz": 0.0,
-  "buzz_note": "",
-  "buzz_day": "",
+  "buzz": 7.5,
+  "buzz_note": "Most read on The Architects' Journal",
+  "buzz_day": "2026-12-22",
   "when": "21 Dec 2026"
  },
  {
@@ -822,9 +822,9 @@
   "tags": "studio, museum, london",
   "image": "",
   "image_note": "",
-  "buzz": 0.0,
-  "buzz_note": "",
-  "buzz_day": "",
+  "buzz": 6.5,
+  "buzz_note": "Most read on The Architects' Journal",
+  "buzz_day": "2026-12-22",
   "when": "21 Dec 2026"
  },
  {
