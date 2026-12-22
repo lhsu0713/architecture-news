@@ -158,7 +158,22 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-daychip:hover,.an-daychip[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
 .an-daybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--cds-radius);background:var(--color-panel);margin-bottom:var(--cds-gap-sm)}
 .an-daybar strong{font-weight:600;margin-right:auto}
+.an-cal{max-width:300px;max-height:none;padding:12px 14px}
+.an-cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.an-cal-head strong{font-family:var(--font-anthropic-serif);font-weight:400;font-size:18px}
+.an-cal-nav{border:0;background:transparent;color:var(--color-fg);font-size:24px;line-height:1;width:36px;height:36px;border-radius:999px;cursor:pointer}
+.an-cal-nav:hover:not(:disabled){background:var(--color-panel)}
+.an-cal-nav:disabled{opacity:.25;cursor:default}
+.an-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.an-cal-wd{font-size:11px;color:var(--color-fg-muted);padding:2px 0}
+.an-cal-day{height:36px;border:0;border-radius:8px;background:transparent;color:var(--color-fg-muted);font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;opacity:.45}
+.an-cal-day.has{opacity:1;color:var(--color-fg);background:var(--color-panel);cursor:pointer;font-weight:600}
+.an-cal-day.has small{font-size:9px;font-weight:500;color:var(--color-fg-muted);line-height:1}
+.an-cal-day.has:hover,.an-cal-day[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.an-cal-day.has:hover small,.an-cal-day[aria-pressed="true"] small{color:var(--color-bg)}
+.an-cal-day.is-today{box-shadow:inset 0 0 0 1.5px #7b3fe4}
 @container (max-width: 640px){
+  .an-cal{max-width:none}
   .an-grid.is-list .an-card-title{font-size:16px}
   .an-day h2{font-size:20px}
   .an{gap:var(--cds-gap-md)}
@@ -583,20 +598,43 @@ dash.draw('archive', (box) => {
     box.append(bar);
   }
   if (!s.archiveOpen) return;
+  // A one-month calendar: days with stories are marked; arrows move between months.
   const days = Array.isArray(window.NEWS_DAYS) ? window.NEWS_DAYS : [];
-  const panel = el('div', 'an-archive');
-  if (!days.length) panel.append(el('p', 'an-empty', 'No earlier days yet.'));
-  let month = null, row = null;
-  days.forEach(([day, count]) => {
-    const m = fmtMonth(day);
-    if (m !== month) { month = m; panel.append(el('h3', null, m)); row = el('div', 'an-days'); panel.append(row); }
-    const b = el('button', 'an-daychip');
+  const counts = Object.fromEntries(days);
+  const panel = el('div', 'an-archive an-cal');
+  if (!days.length) { panel.append(el('p', 'an-empty', 'No earlier days yet.')); box.append(panel); return; }
+  const months = [...new Set(days.map(([d]) => d.slice(0, 7)))].sort();
+  if (!s.calMonth || !months.includes(s.calMonth)) s.calMonth = (s.day || days[0][0]).slice(0, 7);
+  const mi = months.indexOf(s.calMonth);
+  const head = el('div', 'an-cal-head');
+  const nav = (label, target, aria) => {
+    const b = el('button', 'an-cal-nav', label);
+    b.type = 'button'; b.setAttribute('aria-label', aria); b.disabled = !target;
+    b.addEventListener('click', () => { s.calMonth = target; dash.draw('archive'); });
+    return b;
+  };
+  head.append(nav('\u2039', months[mi - 1], 'Earlier month'), el('strong', null, fmtMonth(s.calMonth + '-15')), nav('\u203A', months[mi + 1], 'Later month'));
+  const grid = el('div', 'an-cal-grid');
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((w) => grid.append(el('span', 'an-cal-wd', w)));
+  const [y, m] = s.calMonth.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const lead = (first.getUTCDay() + 6) % 7;
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  for (let i = 0; i < lead; i++) grid.append(el('span'));
+  for (let d = 1; d <= total; d++) {
+    const key = `${s.calMonth}-${String(d).padStart(2, '0')}`;
+    const c = counts[key];
+    const b = el('button', 'an-cal-day' + (c ? ' has' : '') + (key === TODAY ? ' is-today' : ''));
     b.type = 'button';
-    b.setAttribute('aria-pressed', String(s.day === day));
-    b.append(el('span', null, fmtDay(day)), el('b', null, String(count)));
-    b.addEventListener('click', () => { openDay(day); dash.draw('tools'); });
-    row.append(b);
-  });
+    b.disabled = !c;
+    b.setAttribute('aria-pressed', String(s.day === key));
+    b.setAttribute('aria-label', c ? `${fmtDay(key)}: ${c} stories` : fmtDay(key));
+    b.append(el('span', null, String(d)));
+    if (c) b.append(el('small', null, String(c)));
+    if (c) b.addEventListener('click', () => { openDay(key); dash.draw('tools'); });
+    grid.append(b);
+  }
+  panel.append(head, grid);
   box.append(panel);
 });
 
