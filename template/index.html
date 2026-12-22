@@ -122,7 +122,35 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-hero-wrap{position:relative}
 .an-hero-wrap .an-star{right:14px;top:14px;width:44px;height:44px;line-height:44px;font-size:22px}
 .an-photo .an-note{right:auto;left:10px;top:auto;bottom:10px}
+.an-day{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin:var(--cds-gap-md) 0 calc(-1 * var(--cds-gap-sm));padding-top:var(--cds-gap-sm);border-top:1px solid var(--color-border-line)}
+.an-day:first-child{margin-top:0;border-top:0;padding-top:0}
+.an-day h2{font-family:var(--font-anthropic-serif);font-weight:400;font-size:22px;margin:0}
+.an-day span{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.an-card.is-read{opacity:.5}
+.an-card.is-read:hover{opacity:1}
+.an-countbar{display:flex;align-items:center;justify-content:space-between;gap:var(--cds-gap-sm);flex-wrap:wrap}
+.an-unread{font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
+.an-tools{display:flex;gap:6px;align-items:center}
+.an-tool{border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:999px;padding:4px 12px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
+.an-tool[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.an-grid.is-list{grid-template-columns:1fr;gap:0}
+.an-grid.is-list .an-day{margin:var(--cds-gap-lg) 0 var(--cds-gap-xs)}
+.an-grid.is-list .an-day:first-child{margin-top:0}
+.an-grid.is-list .an-card{display:grid;grid-template-columns:72px 1fr auto;grid-template-areas:"ph title star" "ph meta star";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--color-border-line);border-radius:0}
+.an-grid.is-list .an-card-media{grid-area:ph;position:static}
+.an-grid.is-list .an-photo{width:72px;height:54px;aspect-ratio:auto;border-radius:6px}
+.an-grid.is-list .an-photo .an-pill,.an-grid.is-list .an-photo .an-tile-topic{display:none}
+.an-grid.is-list .an-tile-word{font-size:15px;left:6px;top:6px;right:4px}
+.an-grid.is-list .an-card-media .an-star{position:static;grid-area:star;width:34px;height:34px;line-height:34px;font-size:18px;background:transparent;color:var(--color-fg-muted)}
+.an-grid.is-list .an-card-media .an-star[aria-pressed="true"]{color:#e0a800}
+.an-grid.is-list .an-card-title{grid-area:title;font-size:16px;margin:0}
+.an-grid.is-list .an-meta{grid-area:meta}
+.an-grid.is-list .an-sum,.an-grid.is-list .an-badges{display:none}
+.an-grid.is-list .an-card-media{display:contents}
+.an-grid.is-list .an-card-media .an-photo{grid-area:ph}
 @container (max-width: 640px){
+  .an-grid.is-list .an-card-title{font-size:16px}
+  .an-day h2{font-size:20px}
   .an{gap:var(--cds-gap-md)}
   .an-head{flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
   .an-stats{gap:var(--cds-gap-md)}
@@ -167,7 +195,10 @@ body{padding:20px;max-width:1280px;margin:0 auto}
       <select class="dash-select" data-draw="region" data-source="news" aria-label="Region"></select>
       <input class="an-search" type="search" placeholder="Search titles, tags, sources…" aria-label="Search stories">
     </div>
-    <p class="an-count">Showing <b data-draw="shown">—</b> stories</p>
+    <div class="an-countbar">
+      <p class="an-count">Showing <b data-draw="shown">—</b> stories<span data-draw="unread"></span></p>
+      <div class="an-tools" data-draw="tools"></div>
+    </div>
     <div class="an-grid dash-skeleton" data-draw="feed" data-source="news"></div>
     <button type="button" class="an-more" data-draw="more" hidden>Show more stories</button>
   </section>
@@ -243,6 +274,27 @@ function starBtn(r) {
   });
   return b;
 }
+
+
+// ---- Read / unread (kept on each device) and grid / list view
+const READ_KEY = 'archnews-read', VIEW_KEY = 'archnews-view';
+const readSet = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
+const markRead = (id) => {
+  if (readSet.has(id)) return;
+  readSet.add(id);
+  localStorage.setItem(READ_KEY, JSON.stringify([...readSet].slice(-3000)));
+  setTimeout(() => { dash.draw('feed'); dash.draw('unread'); }, 300);
+};
+window.anState.view = localStorage.getItem(VIEW_KEY) || 'grid';
+const DAY = 86400000;
+const dayLabel = (d) => {
+  if (!d) return 'Earlier';
+  const diff = Math.round((Date.parse(TODAY) - Date.parse(d)) / DAY);
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return 'Earlier this week';
+  return 'Earlier';
+};
 
 dash.calc('totals', {
   inputs: ['news'],
@@ -345,6 +397,7 @@ function rerender(keepLimit) {
   dash.draw('feed');
   dash.draw('topics');
   dash.draw('shown');
+  dash.draw('unread');
   dash.draw('hero');
 }
 
@@ -375,6 +428,7 @@ dash.draw('hero', (box) => {
   if (hb) t.append(hb);
   t.append(h, el('p', 'an-hero-sum', r.summary || ''), el('span', 'an-hero-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')));
   a.append(t);
+  a.addEventListener('click', () => markRead(r.id));
   const wrap = el('div', 'an-hero-wrap');
   wrap.append(a, starBtn(r));
   box.append(wrap);
@@ -438,6 +492,26 @@ dash.draw('region', (sel) => {
   sel.onchange = () => { window.anState.region = sel.value; rerender(); };
 });
 
+
+dash.draw('unread', (e) => {
+  const n = dash.data('news');
+  if (n.status !== 'ok') { e.textContent = ''; return; }
+  const left = n.data.filter((r) => isNew(r) && !readSet.has(r.id)).length;
+  e.replaceChildren();
+  if (left) { e.append(document.createTextNode(' · ')); e.append(el('span', 'an-unread', `${left} new unread`)); }
+});
+
+dash.draw('tools', (box) => {
+  box.replaceChildren();
+  [['grid', 'Grid'], ['list', 'List']].forEach(([v, label]) => {
+    const b = el('button', 'an-tool', label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(window.anState.view === v));
+    b.addEventListener('click', () => { window.anState.view = v; localStorage.setItem(VIEW_KEY, v); dash.draw('tools'); dash.draw('feed'); });
+    box.append(b);
+  });
+});
+
 dash.draw('feed', (box) => {
   const n = dash.data('news');
   box.replaceChildren();
@@ -447,14 +521,29 @@ dash.draw('feed', (box) => {
     return;
   }
   box.classList.remove('dash-skeleton');
+  box.classList.toggle('is-list', window.anState.view === 'list');
   const top = topStory(filtered());
-  const rows = filtered().filter((x) => x !== top).slice(0, limit());
+  const dayOf = (x) => x.added || x.date || '';
+  const all = filtered().filter((x) => x !== top)
+    .sort((a, b) => dayOf(b).localeCompare(dayOf(a)) || String(b.date).localeCompare(String(a.date)));
+  const rows = all.slice(0, limit());
+  let lastDay = null;
   if (!filtered().length) {
     box.append(el('p', 'an-empty', window.anState.starred && !stars.size ? 'No starred stories yet. Tap \u2606 on a story to keep it here.' : 'No stories match these filters.'));
     return;
   }
   rows.forEach((r) => {
-    const card = el('article', 'an-card');
+    const label = dayLabel(dayOf(r));
+    if (label !== lastDay) {
+      lastDay = label;
+      const hd = el('div', 'an-day');
+      const cnt = all.filter((x) => dayLabel(dayOf(x)) === label).length;
+      hd.append(el('h2', null, label), el('span', null, `${cnt} ${cnt === 1 ? 'story' : 'stories'}`));
+      box.append(hd);
+    }
+    const card = el('article', 'an-card' + (readSet.has(r.id) ? ' is-read' : ''));
+    card.addEventListener('click', (ev) => { if (ev.target.closest('a')) markRead(r.id); });
+    card.addEventListener('auxclick', (ev) => { if (ev.target.closest('a')) markRead(r.id); });
     const url = safeUrl(r.url);
     const ph = el(url ? 'a' : 'div', 'an-photo');
     if (url) { ph.href = url; ph.target = '_blank'; ph.rel = 'noopener noreferrer'; ph.tabIndex = -1; ph.setAttribute('aria-hidden', 'true'); }
