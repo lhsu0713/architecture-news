@@ -15,6 +15,9 @@ function page(wrong, locked) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Architecture News</title>
+<link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><meta name="theme-color" content="#7b3fe4">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Arch News">
 <style>
 :root{color-scheme:light dark}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;
@@ -42,6 +45,8 @@ export async function onRequest({ request, env, next }) {
   if (!password) return new Response("Site password is not set.", { status: 503 });
   const good = await token(password);
   const url = new URL(request.url);
+  // The app icon and home-screen settings are public, so phones can show the icon.
+  if (url.pathname.startsWith("/app/")) return next();
 
   if (url.pathname === "/__login" && request.method === "POST") {
     // Limit wrong tries, counted in the same KV store as the stars (when it is switched on).

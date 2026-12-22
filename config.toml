@@ -28,6 +28,7 @@ effort = "medium"
 # Commented-out sources (lines starting with #) block automatic feed readers from data centres.
 # They may work from your home connection: remove the # signs to try them.
 # Each source is an RSS/Atom feed. Add or remove freely. `weight` raises or lowers its stories.
+# `topic` puts every story from that source in one topic.
 [[sources]]
 name = "ArchDaily"
 url = "https://feeds.feedburner.com/Archdaily"
@@ -37,6 +38,20 @@ weight = 1.0
 name = "Dezeen"
 url = "https://www.dezeen.com/architecture/feed/"
 weight = 1.0
+
+[[sources]]
+name = "Dezeen Opinion"
+url = "https://www.dezeen.com/opinion/feed/"
+weight = 1.0
+topic = "Ideas & concepts"
+max_age_days = 10   # essays come out less often
+
+[[sources]]
+name = "Places Journal"
+url = "https://placesjournal.org/feed/"
+weight = 1.0
+topic = "Ideas & concepts"
+max_age_days = 10   # essays come out less often
 
 [[sources]]
 name = "designboom"

@@ -170,6 +170,7 @@ class Candidate:
     source: str
     published: dt.datetime
     weight: float = 1.0
+    topic: str = ""          # set by a source that always belongs to one topic
     score: float = 0.0
     category: str = ""
     region: str = "Global"
@@ -190,6 +191,7 @@ def fetch_feeds(cfg: Settings, now: dt.datetime) -> list[Candidate]:
     cutoff = now - dt.timedelta(days=cfg.max_age_days)
     for src in cfg.sources:
         name, url = src.get("name", "?"), src.get("url", "")
+        src_cutoff = now - dt.timedelta(days=int(src.get("max_age_days", cfg.max_age_days)))
         try:
             r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
             r.raise_for_status()
@@ -205,11 +207,12 @@ def fetch_feeds(cfg: Settings, now: dt.datetime) -> list[Candidate]:
                 continue
             t = e.get("published_parsed") or e.get("updated_parsed")
             pub = dt.datetime(*t[:6], tzinfo=dt.timezone.utc) if t else now
-            if pub < cutoff:
+            if pub < src_cutoff:
                 continue
             text = clean(e.get("summary", "") or e.get("description", ""))
             out.append(Candidate(url=link.split("#")[0], title=title, text=text, source=name,
-                                 published=pub, weight=float(src.get("weight", 1.0))))
+                                 published=pub, weight=float(src.get("weight", 1.0)),
+                                 topic=str(src.get("topic", ""))))
             count += 1
         print(f"  {name}: {count} recent items")
     return out
@@ -236,6 +239,9 @@ def classify(c: Candidate, rules: dict) -> None:
         hits += matches(c.title, rules.get("topics", {}).get(topic, {}).get("words", []))
         if len(hits) > len(best_hits):
             best, best_hits = topic, hits
+    if c.topic in TOPICS:
+        best = c.topic
+        best_hits = best_hits or matches(blob, rules.get("topics", {}).get(best, {}).get("words", []))
     c.category = best or "Projects & precedents"
     score = len(best_hits) * 0.5
     boost_tags = []
@@ -267,7 +273,11 @@ def balance(cands: list[Candidate], cfg: Settings) -> list[Candidate]:
     picked: list[Candidate] = []
     per_topic: dict[str, int] = {}
     per_source: dict[str, int] = {}
-    for c in sorted(cands, key=lambda x: (x.score, x.published), reverse=True):
+    ranked = sorted(cands, key=lambda x: (x.score, x.published), reverse=True)
+    # First the best story of each topic, so every topic with news gets a place; then the rest by score.
+    firsts = [next((c for c in ranked if c.category == t), None) for t in TOPICS]
+    ranked = [c for c in firsts if c] + [c for c in ranked if c not in firsts]
+    for c in ranked:
         if len(picked) >= cfg.max_stories:
             break
         if per_topic.get(c.category, 0) >= cfg.max_per_topic or per_source.get(c.source, 0) >= cfg.max_per_source:
@@ -407,6 +417,8 @@ def publish(con: sqlite3.Connection, cfg: Settings, today: str, new_ids: list[st
         encoding="utf-8")
     (out / "news.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.copyfile(HERE / "template" / "index.html", out / "index.html")
+    if (HERE / "template" / "app").exists():  # app icon and home-screen settings
+        shutil.copytree(HERE / "template" / "app", out / "app", dirs_exist_ok=True)
     cols = ["date", "when", "category", "region", "source", "title", "summary", "tags", "url", "image", "id", "added"]
     with open(out / "master.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")

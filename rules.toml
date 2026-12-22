@@ -10,7 +10,8 @@ words = ["completes", "completed", "opens", "home", "residence", "apartment", "a
 [topics."Ideas & concepts"]
 words = ["concept", "speculative", "proposal", "proposes", "prototype", "research", "experimental", "future of", "vision",
          "biennale", "biennial", "exhibition", "manifesto", "typology", "ai-generated", "computational", "robotic",
-         "3d-printed", "3d printed", "floating", "modular", "co-living", "theory", "essay", "interview", "unbuilt"]
+         "3d-printed", "3d printed", "floating", "modular", "co-living", "theory", "essay", "interview", "unbuilt", "opinion", "argues", "critic", "criticism", "why architects", "should architects",
+         "manifesto", "urbanism", "public space", "the city", "cities", "housing crisis", "reflection", "lessons from"]
 
 [topics."Competitions & awards"]
 words = ["competition", "award", "awards", "prize", "shortlist", "shortlisted", "winner", "wins", "winning", "finalist",
