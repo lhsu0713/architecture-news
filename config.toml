@@ -6,7 +6,8 @@
 output_dir = "site"
 # Stories kept per day (the principles file sets the rules; these are hard limits).
 min_stories = 5
-max_stories = 12
+max_stories = 10          # most stories added per day (all runs that day together)
+min_score = 1.0           # stories scoring lower than this are left out, even on quiet days
 max_per_topic = 4
 max_per_source = 3
 # Only stories published within this many days.

@@ -287,6 +287,8 @@ const markRead = (id) => {
 };
 window.anState.view = localStorage.getItem(VIEW_KEY) || 'grid';
 const DAY = 86400000;
+// By default only the last 7 days are shown. "All dates", search and Starred reach the whole archive.
+const inWeek = (r) => (Date.parse(TODAY) - Date.parse(r.added || r.date || '1970-01-01')) / DAY < 7;
 const dayLabel = (d) => {
   if (!d) return 'Earlier';
   const diff = Math.round((Date.parse(TODAY) - Date.parse(d)) / DAY);
@@ -378,6 +380,7 @@ function filtered() {
     (!s.topic || r.category === s.topic) &&
     (!s.fresh || isToday(r) || isNew(r)) &&
     (!s.starred || stars.has(r.id)) &&
+    (s.allDates || q || s.starred || inWeek(r)) &&
     (!s.region || r.region === s.region) &&
     (!q || [r.title, r.summary, r.tags, r.source, r.region].join(' ').toLowerCase().includes(q)));
 }
@@ -510,6 +513,13 @@ dash.draw('tools', (box) => {
     b.addEventListener('click', () => { window.anState.view = v; localStorage.setItem(VIEW_KEY, v); dash.draw('tools'); dash.draw('feed'); });
     box.append(b);
   });
+  const d = el('button', 'an-tool', 'All dates');
+  d.type = 'button';
+  d.title = 'Show stories older than 7 days too';
+  d.setAttribute('aria-pressed', String(!!window.anState.allDates));
+  d.style.marginRight = '6px';
+  d.addEventListener('click', () => { window.anState.allDates = !window.anState.allDates; dash.draw('tools'); rerender(); });
+  box.prepend(d);
 });
 
 dash.draw('feed', (box) => {

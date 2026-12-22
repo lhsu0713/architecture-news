@@ -43,7 +43,8 @@ timber_reuse = { score = 1.0, words = ["mass timber", "clt", "adaptive reuse", "
 words = ["sponsored", "partner content", "promoted", "in partnership with", "advertorial", "giveaway", "sale", "discount",
          "furniture", "lamp", "chair", "sofa", "kitchen", "bathroom", "watch", "sneaker", "fashion", "car ", "yacht",
          "product launch", "collection", "listicle", "real estate listing", "for sale", "celebrity", "dezeen jobs",
-         "jobs", "webinar", "get lectured", "lecture series", "the 10 best", "10 best", "best of 20", "top 10", "most popular", "podcast:", "roundup", "this week's review", "lookbook", "moodboard", "dezeen debate", "dezeen agenda"]
+         "jobs", "webinar", "get lectured", "lecture series", "the 10 best", "10 best", "best of 20", "top 10", "most popular", "podcast:", "roundup", "this week's review", "lookbook", "moodboard", "dezeen debate", "dezeen agenda",
+         "best houses", "the best", "top home", "quiz", "year in review", "biggest", "of the year", "ten houses", "10 extraordinary"]
 
 # ---- Words never used as the keyword on a tile (verbs and filler) ----
 [tags]

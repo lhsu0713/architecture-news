@@ -73,6 +73,7 @@ class Settings:
     tz: ZoneInfo
     min_stories: int
     max_stories: int
+    min_score: float
     max_per_topic: int
     max_per_source: int
     max_age_days: int
@@ -97,7 +98,8 @@ class Settings:
             out=out,
             tz=ZoneInfo(g.get("timezone", "Europe/London")),
             min_stories=int(g.get("min_stories", 5)),
-            max_stories=int(g.get("max_stories", 12)),
+            max_stories=int(g.get("max_stories", 10)),
+            min_score=float(g.get("min_score", 1.0)),
             max_per_topic=int(g.get("max_per_topic", 4)),
             max_per_source=int(g.get("max_per_source", 3)),
             max_age_days=int(g.get("max_age_days", 3)),
@@ -259,6 +261,8 @@ def classify(c: Candidate, rules: dict) -> None:
         if h:
             score += float(b.get("score", 1.0))
             boost_tags += h
+    if c.topic:
+        score += 1.0  # a source chosen for one topic is relevant by definition
     c.score = score * c.weight
     for region, words in REGIONS.items():
         if matches(blob, words):
@@ -543,6 +547,15 @@ def run(cfg: Settings, dry: bool) -> int:
         c.score += c.buzz
     kept = [c for c in uniq if not excluded(c, cfg.rules)]
     print(f"{len(uniq)} new candidates, {len(uniq) - len(kept)} left out by the exclude rules.")
+    weak = [c for c in kept if c.score < cfg.min_score]
+    kept = [c for c in kept if c.score >= cfg.min_score]
+    if weak:
+        print(f"{len(weak)} left out for scoring under min_score ({cfg.min_score}).")
+    # The daily limit counts stories already added earlier today, so extra runs don't pile up.
+    done_today = con.execute("SELECT COUNT(*) FROM stories WHERE added=?", (today,)).fetchone()[0]
+    room = max(0, cfg.max_stories - done_today)
+    if done_today:
+        print(f"{done_today} stories already added today; room for {room} more.")
 
     picked = None
     if cfg.ai_enabled and kept:
@@ -553,6 +566,7 @@ def run(cfg: Settings, dry: bool) -> int:
     if picked is None:
         picked = balance(kept, cfg)
 
+    picked = picked[:room]
     print(f"Picked {len(picked)} stories:")
     for c in picked:
         print(f"  - [{c.category}] {c.title} ({c.source})" + (f"  [{c.buzz_note}]" if c.buzz_note else ""))
