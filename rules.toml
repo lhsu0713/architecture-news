@@ -28,16 +28,8 @@ words = ["regulation", "regulations", "building safety", "planning", "policy", "
          "consultation", "minister", "housing target", "building regulator", "bsr", "grenfell"]
 
 # ---- Priority boosts (added to a story's score) ----
+# No regional or big-name preference (decided 22 Dec 2026): a story is judged on the project itself.
 [boost]
-uk = { score = 3.0, words = ["uk", "london", "england", "scotland", "wales", "northern ireland", "british", "manchester",
-       "birmingham", "glasgow", "edinburgh", "liverpool", "bristol", "leeds", "riba", "building safety regulator"] }
-asia = { score = 2.5, words = ["taiwan", "taipei", "kaohsiung", "taichung", "japan", "tokyo", "osaka", "kyoto", "korea", "seoul",
-         "hong kong", "china", "shanghai", "beijing", "shenzhen", "singapore"] }
-big_names = { score = 1.5, words = ["pritzker", "stirling prize", "royal gold medal", "aga khan", "mies van der rohe", "world architecture festival",
-              "dezeen awards", "zaha hadid", "foster", "herzog", "big ", "oma", "snohetta", "snøhetta", "kengo kuma", "sanaa", "mvrdv",
-              "heatherwick", "adjaye", "david chipperfield", "sou fujimoto", "junya ishigami"] }
-timber_reuse = { score = 1.0, words = ["mass timber", "clt", "adaptive reuse", "retrofit", "low-carbon", "embodied carbon"] }
-
 # ---- Leave out (any match drops the story) ----
 [exclude]
 words = ["sponsored", "partner content", "promoted", "in partnership with", "advertorial", "giveaway", "sale", "discount",

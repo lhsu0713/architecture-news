@@ -1,49 +1,52 @@
-# News pick principles (draft v2 — 22 Dec 2026)
+# News pick principles (v3, 22 Dec 2026)
 
-The daily run reads this file before choosing stories. Lawrence edits it by asking in the dashboard thread.
+Agreed with Lawrence on 22 December 2026. The daily run follows this file when AI picking is on.
+`rules.toml` and the `[topic_max]` block in `config.toml` carry the same decisions for keyword picking.
 
-## 1. What counts as a story
-Keep a story only if it is at least one of these:
-- **A built or newly revealed project** of architectural interest (completion, opening, design unveiled, major renovation or reuse).
-- **A competition, award or prize** result, shortlist or open call with a real deadline.
-- **Sustainability and materials** news with a concrete project, number or rule behind it (timber, low carbon, retrofit, reuse, new materials).
-- **Industry and policy** news that changes how architects work: regulation, planning, building safety, procurement, fees, practice business.
-- **Ideas and concepts** (topic "Ideas & concepts"): an interesting architectural idea even if unbuilt — speculative and competition-entry concepts,
-  new typologies, research and prototypes (new structural systems, materials experiments, AI and computation in design), radical housing or
-  care models, biennale and exhibition themes, and thought-provoking essays or interviews **when they put forward a clear, specific idea**.
-  Judge by: is the idea new or surprising, could it change how buildings are designed or lived in, and is it explained with drawings, a model or a prototype.
+## 1. Purpose
+A balanced feed that serves three uses at once: design inspiration, the podcast 圖面之外, and professional practice.
+**Projects lead.** About half of each day is built work worth looking at. The rest is split between ideas worth
+discussing and news that affects practice.
 
-## 2. Priority (highest first)
-1. **UK**, especially London, building safety, planning and RIBA news.
-2. **Taiwan and East Asia** (Taiwan, Japan, Korea, Hong Kong, China) — useful for the podcast 圖面之外.
-3. Major international projects by well-known practices, and the big prizes (Pritzker, RIBA, Stirling, Mies, Aga Khan, WAF, Dezeen Awards).
-4. Interesting architectural ideas and concepts (aim for 1 to 2 a day).
-5. Mass timber, adaptive reuse and low-carbon construction anywhere.
-6. Everything else that passes section 1.
+## 2. Daily shape (about 10 stories, fewer on quiet days)
+| Topic | Share per day |
+|---|---|
+| Projects & precedents | up to 5 |
+| Ideas & concepts | up to 2 |
+| Competitions & awards | up to 2 |
+| Industry & policy | up to 2 |
+| Sustainability & materials | up to 2 |
 
-## 3. Leave out
-- Sponsored posts, product launches and brand promotions.
-- Interiors, furniture and product design unless tied to a building.
-- Pure real-estate deals, rankings, listicles and "best of" round-ups (except one per week if notable).
-- Celebrity homes, and opinion pieces that put forward no clear idea (an essay with a specific, original concept is welcome under Ideas & concepts).
-- Stories already on the dashboard, or the same story from another site.
-- Anything without a link to the specific article (see link rule).
+- No more than 3 stories from one source.
+- Quality first: leave a slot empty rather than fill it with a weak story.
 
-## 4. Balance per day
-- **5 to 12 stories.** Quality first: fewer is fine on a slow day.
-- No more than **4 stories from one topic** and no more than **3 from one source**.
-- At least **1 UK story**, **1 Asia story** and **1 Ideas & concepts story** when any qualify.
+## 3. What makes a project worth picking
+- **Any building type** (public, housing, houses, reuse, infrastructure) **if it is well designed**.
+- Judge the project itself, not who designed it: **no preference for famous or emerging practices**.
+- **No regional preference**: a project in Lagos, Taipei or Leeds is judged the same way.
+- Signs of quality: a clear idea, careful plan or section, convincing material and detail, a good fit with its place,
+  and good photographs, not just renders.
+- Completed or newly opened buildings come before unbuilt proposals. A striking proposal can go under Ideas & concepts.
 
-## 5. Sources (most trusted first)
-ArchDaily, Dezeen, The Architects' Journal, Building Design, RIBA Journal, Architectural Record, The Architect's Newspaper, designboom, Archinect,
-World-Architects, Wallpaper*, Planning / Building Safety Regulator / GOV.UK, Taiwan sources (e.g. 台灣建築報導雜誌, 建築師雜誌, 欣建築), Japan Architect,
-and newsletters in Gmail once connected. Official sources (government, RIBA, competition organisers) are preferred for policy and results.
+## 4. Ideas & concepts
+An interesting architectural idea, even if unbuilt: research, prototypes, new typologies, housing or care models,
+exhibitions and essays **when they put forward a clear, specific idea**. Is it new, could it change how we design
+or live, and is it shown with drawings, models or a prototype?
 
-## 6. Freshness
-- Published in the last 3 days. Older only if it is a significant result first reported late.
-- Ideas & concepts may be up to 2 weeks old if they were missed and are genuinely interesting.
-- Competition open calls only if the deadline is at least 2 weeks away.
+## 5. Practice news (Competitions & awards, Industry & policy)
+Results and shortlists of significant prizes and competitions; open calls only with a deadline at least 2 weeks away.
+Regulation, planning, building safety, procurement, fees and practice business, when it changes how architects work.
 
-## 7. Writing
-- English summary of 1 to 2 sentences: what happened, who, where, and one fact or number.
-- The first tag is the story's single most telling keyword (it becomes the tile text when there is no photo).
+## 6. Leave out
+Sponsored posts, product launches, furniture and product design, interiors not tied to a building, real-estate deals,
+celebrity homes, listicles, "best of" round-ups, quizzes, job ads, and the same story from a second site.
+
+## 7. Freshness
+Published in the last 3 days. Ideas & concepts may be up to 10 days old.
+
+## 8. Writing
+English summary of 1 to 2 sentences: what it is, who, where, and one telling fact. The first tag is the story's single
+most telling keyword (it becomes the tile text when there is no photo).
+
+## 9. Most read
+The big headline is the day's most-read story: on a site's most-read list, or covered by the most sites.

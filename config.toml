@@ -18,6 +18,14 @@ keep_photos_days = 365
 # Time zone for "today" tags.
 timezone = "Europe/London"
 
+# Daily share per topic (projects lead, then ideas and practice news). Topics not listed use max_per_topic.
+[topic_max]
+"Projects & precedents" = 5
+"Ideas & concepts" = 2
+"Competitions & awards" = 2
+"Industry & policy" = 2
+"Sustainability & materials" = 2
+
 [ai]
 # "auto" = use Claude when an ANTHROPIC_API_KEY is set (on GitHub: a repository secret), otherwise rules only.
 # true = always try Claude (also works after `ant auth login` on your computer). false = rules only.

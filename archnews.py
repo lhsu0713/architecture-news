@@ -77,6 +77,7 @@ class Settings:
     max_stories: int
     min_score: float
     max_per_topic: int
+    topic_max: dict
     max_per_source: int
     max_age_days: int
     ai_enabled: bool
@@ -103,6 +104,7 @@ class Settings:
             max_stories=int(g.get("max_stories", 10)),
             min_score=float(g.get("min_score", 1.0)),
             max_per_topic=int(g.get("max_per_topic", 4)),
+            topic_max={k: int(v) for k, v in c.get("topic_max", {}).items()},
             max_per_source=int(g.get("max_per_source", 3)),
             max_age_days=int(g.get("max_age_days", 3)),
             ai_enabled=(bool(os.environ.get("ANTHROPIC_API_KEY")) if str(ai.get("enabled", "auto")).lower() == "auto"
@@ -298,7 +300,7 @@ def balance(cands: list[Candidate], cfg: Settings) -> list[Candidate]:
     for c in ranked:
         if len(picked) >= cfg.max_stories:
             break
-        if per_topic.get(c.category, 0) >= cfg.max_per_topic or per_source.get(c.source, 0) >= cfg.max_per_source:
+        if per_topic.get(c.category, 0) >= cfg.topic_max.get(c.category, cfg.max_per_topic) or per_source.get(c.source, 0) >= cfg.max_per_source:
             continue
         picked.append(c)
         per_topic[c.category] = per_topic.get(c.category, 0) + 1
