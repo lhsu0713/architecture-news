@@ -40,7 +40,7 @@ GitHub Pages sites are always public. For a password-locked dashboard:
 1. Create a free account at https://dash.cloudflare.com and copy your **Account ID** (Account home > the three dots next to your account > Copy account ID).
 2. **My Profile > API Tokens > Create Token > Create Custom Token**, permission *Account > Cloudflare Pages > Edit*. Copy the token.
 3. In this repository: **Settings > Secrets and variables > Actions**.
-   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SITE_PASSWORD` (the password you want).
+   - Secrets: `CLOUDFLARE_API_TOKEN` and `SITE_PASSWORD` (the password you want). Put your Account ID in `.github/workflows/daily.yml`.
    - Variables: `PUBLISH_CLOUDFLARE` = `true`.
 4. **Actions > Daily architecture news > Run workflow**.
 5. Open `https://architecture-news.pages.dev`. The browser asks for a user name and password: type anything as the name and
