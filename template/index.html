@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Architecture news</title>
+<style>
+:root{--font-anthropic-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+--color-fg:#1a1a1a;--color-fg-muted:#6b6b6b;--color-bg:#ffffff;--color-panel:#f3f2ef;--color-border-line:#dedbd5;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-pad-xs:4px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:20px;--cds-radius:10px;
+--cds-font-size-caption:12px;--cds-font-size-body:15px;--cds-font-size-heading:22px;--cds-font-size-title:32px;--cds-font-weight-medium:600}
+@media (prefers-color-scheme: dark){:root{--color-fg:#f2f2f2;--color-fg-muted:#a3a3a3;--color-bg:#141414;--color-panel:#1f1f1f;--color-border-line:#333}}
+html,body{margin:0;background:var(--color-bg)}
+body{padding:20px;max-width:1280px;margin:0 auto}
+.dash-select{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-body);padding:6px 10px}
+.dash-skeleton{min-height:1em}
+.an-updated{display:block;margin-top:2px}
+@media (max-width:640px){body{padding:12px}}
+</style>
+<script src="data.js"></script>
+<script>
+// Tiny stand-in for the hosted dashboard's data layer, so the same page code runs from a plain file.
+(function(){
+  const draws = {}, calcs = {};
+  const NEWS = Array.isArray(window.NEWS) ? window.NEWS : [];
+  window.d3 = { max: (a, f) => Math.max(...a.map(f)) };
+  window.dash = {
+    colors: ['#7b3fe4', '#ff5a36', '#13a35a', '#2a5bd7', '#ffc21a'],
+    calc: (id, o) => { calcs[id] = o; },
+    data: (id) => id === 'news' ? { status: 'ok', data: NEWS } : { status: 'ok', data: calcs[id] ? calcs[id].fn(NEWS) : [] },
+    draw: (name, fn) => {
+      if (fn) draws[name] = fn;
+      document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => draws[name] && draws[name](el));
+    },
+    onData: (f) => f(),
+    _all: () => Object.keys(draws).forEach((k) => window.dash.draw(k))
+  };
+  let w = 0;
+  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; window.dash._all(); } });
+  document.addEventListener('DOMContentLoaded', () => {
+    w = window.innerWidth;
+    window.dash._all();
+    const u = document.getElementById('updated');
+    if (u && window.NEWS_UPDATED) u.textContent = 'Updated ' + window.NEWS_UPDATED;
+  });
+})();
+</script>
+</head>
+<body>
+<style>
+.an-wrap{container-type:inline-size}
+.an{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:grid;gap:var(--cds-gap-lg);min-width:0}
+.an-eyebrow{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 var(--cds-gap-xs)}
+.an-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.an-lede{font-size:var(--cds-font-size-body);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 0}
+.an-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:var(--cds-gap-md)}
+.an-stats{display:flex;flex-wrap:wrap;gap:var(--cds-gap-lg)}
+.an-stat{margin:0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.an-stat b{display:block;font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-heading);color:var(--color-fg);font-variant-numeric:tabular-nums;min-width:1.5em}
+.an-hero{position:relative;display:block;border-radius:var(--cds-radius);overflow:hidden;background:var(--color-panel);min-height:260px;aspect-ratio:21/9;color:#fff;text-decoration:none}
+.an-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.an-hero-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,0) 75%)}
+.an-hero-text{position:absolute;left:0;right:0;bottom:0;padding:var(--cds-pad-lg);display:grid;gap:var(--cds-gap-xs);max-width:70ch}
+.an-hero-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(22px,3.2vw,34px);line-height:1.15;margin:0;color:#fff}
+.an-hero-sum{margin:0;font-size:var(--cds-font-size-body);line-height:1.45;color:rgba(255,255,255,.9)}
+.an-hero-meta{font-size:var(--cds-font-size-caption);color:rgba(255,255,255,.8)}
+.an-pill{display:inline-block;width:max-content;font-size:11px;font-weight:var(--cds-font-weight-medium);letter-spacing:.03em;padding:3px 9px;border-radius:999px;color:#fff}
+.an-note{position:absolute;top:10px;right:10px;font-size:11px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:999px}
+.an-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+.an-topics{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs)}
+.an-topic{border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:999px;padding:4px 12px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.an-topic[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.an-topic:focus-visible,.an-card:focus-within{outline:2px solid var(--color-fg);outline-offset:1px}
+.an-n{font-variant-numeric:tabular-nums;opacity:.7}
+.an-search{flex:1 1 180px;min-width:0;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background-color:var(--color-bg);color:var(--color-fg);font:inherit;font-size:var(--cds-font-size-body);padding:6px 10px}
+.an-count{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--cds-gap-lg) var(--cds-gap-md);min-height:240px}
+.an-card{display:flex;flex-direction:column;gap:var(--cds-gap-xs);border-radius:var(--cds-radius)}
+.an-photo{position:relative;display:block;aspect-ratio:4/3;border-radius:var(--cds-radius);overflow:hidden;background:var(--color-panel)}
+.an-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.an-card:hover .an-photo img{transform:scale(1.04)}
+.an-photo .an-pill{position:absolute;left:10px;top:10px}
+.an-card-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:18px;line-height:1.25;margin:var(--cds-gap-xs) 0 0}
+.an-card-title a{color:var(--color-fg);text-decoration:none}
+.an-card-title a:hover{text-decoration:underline}
+.an-meta{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.an-sum{font-size:var(--cds-font-size-caption);line-height:1.45;margin:0;color:var(--color-fg-muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.an-empty{color:var(--color-fg-muted);margin:0}
+.an-about{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.an-about summary{cursor:pointer}
+.an-badges{display:flex;gap:6px;flex-wrap:wrap}
+.an-badge{font-size:11px;font-weight:var(--cds-font-weight-medium);letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--color-fg);color:var(--color-bg)}
+.an-badge.is-new{background:transparent;color:var(--color-fg);border:1px solid var(--color-fg)}
+.an-hero .an-badge{background:#fff;color:#000}
+.an-hero .an-badge.is-new{background:transparent;color:#fff;border-color:#fff}
+.an-topic.is-fresh{font-weight:var(--cds-font-weight-medium)}
+.an-tile{position:absolute;inset:0;display:block;padding:0;overflow:hidden}
+.an-tile-word{position:absolute;left:12px;right:8px;top:14px;margin:0;font-family:var(--font-anthropic-sans);font-weight:800;font-size:clamp(22px,min(17cqi,var(--fit,17cqi)),84px);line-height:.86;letter-spacing:-.04em;text-transform:uppercase;overflow-wrap:break-word;hyphens:manual}
+.an-photo{container-type:inline-size}
+.an-tile-topic{position:absolute;right:14px;bottom:12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.an-hero{container-type:inline-size}
+.an-hero .an-tile-topic{display:none}
+.an-hero .an-tile-word{left:var(--cds-pad-lg);top:var(--cds-pad-lg);font-size:clamp(30px,min(12cqi,var(--fit,12cqi)),120px);max-width:90%}
+.an-hero.is-tile .an-hero-shade{background:linear-gradient(to top,rgba(0,0,0,.35),rgba(0,0,0,0) 55%)}
+.an-more{justify-self:center;border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:999px;padding:10px 22px;font:inherit;font-size:var(--cds-font-size-body);cursor:pointer}
+.an-more[hidden]{display:none}
+.an-hero-sum{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@container (max-width: 640px){
+  .an{gap:var(--cds-gap-md)}
+  .an-head{flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
+  .an-stats{gap:var(--cds-gap-md)}
+  .an-hero{aspect-ratio:4/5;min-height:0;max-height:78vh}
+  .an-hero-text{padding:var(--cds-pad-md)}
+  .an-hero-title{font-size:24px}
+  .an-hero-sum{-webkit-line-clamp:4}
+  .an-controls{display:grid;grid-template-columns:1fr 1fr;gap:var(--cds-gap-sm)}
+  .an-topics{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(-1 * var(--cds-pad-sm));padding:2px var(--cds-pad-sm)}
+  .an-topics::-webkit-scrollbar{display:none}
+  .an-topic{flex:0 0 auto;min-height:38px;padding:6px 14px;font-size:14px}
+  .an-controls .dash-select,.an-search{min-height:40px;font-size:16px;width:100%}
+  .an-search{grid-column:1/-1;flex:none}
+  .an-grid{grid-template-columns:1fr;gap:var(--cds-gap-lg)}
+  .an-photo{aspect-ratio:3/2}
+  .an-card-title{font-size:20px}
+  .an-sum{font-size:15px;-webkit-line-clamp:4}
+  .an-note{font-size:10px}
+}
+</style>
+<div class="an-wrap"><div class="an" id="top">
+  <header class="an-head" id="intro">
+    <div>
+      <p class="an-eyebrow">Daily brief · Draft</p>
+      <h1 class="an-title">Architecture news</h1>
+      <p class="an-lede">Recent stories from public architecture sites, picture first. <span class="an-updated" id="updated"></span></p>
+    </div>
+    <div class="an-stats" id="kpis">
+      <p class="an-stat" id="kpi-stories" data-embeddable><b data-draw="k-stories" data-source="totals" data-field="stories" data-row="0" class="dash-skeleton">—</b>stories</p>
+      <p class="an-stat" id="kpi-competitions" data-embeddable><b data-draw="k-comp" data-source="totals" data-field="competitions" data-row="0" class="dash-skeleton">—</b>competitions &amp; awards</p>
+      <p class="an-stat" id="kpi-sources" data-embeddable><b data-draw="k-sources" data-source="totals" data-field="sources" data-row="0" class="dash-skeleton">—</b>sources</p>
+    </div>
+  </header>
+
+  <section id="feature" data-embeddable>
+    <div data-draw="hero" data-source="news" class="dash-skeleton"></div>
+  </section>
+
+  <section id="feed" class="an" style="gap:var(--cds-gap-md)">
+    <div class="an-controls">
+      <div class="an-topics" data-draw="topics" data-source="byTopic" role="group" aria-label="Topic"></div>
+      <select class="dash-select" data-draw="region" data-source="news" aria-label="Region"></select>
+      <input class="an-search" type="search" placeholder="Search titles, tags, sources…" aria-label="Search stories">
+    </div>
+    <p class="an-count">Showing <b data-draw="shown">—</b> stories</p>
+    <div class="an-grid dash-skeleton" data-draw="feed" data-source="news"></div>
+    <button type="button" class="an-more" data-draw="more" hidden>Show more stories</button>
+  </section>
+
+  <details class="an-about" id="about">
+    <summary>About this draft</summary>
+    <p>This page is built on your own computer by Architecture News. Earlier stories were gathered by Claude. This version uses public sources, gathered on 21 December 2026. Summaries are written by Claude, and dates shown as "Late 2026" or "2026" are approximate. Photos come from ArchDaily. Where ArchDaily had no photo of the exact story, a related image is shown and marked "Related image". Stories from your paid newsletters will be added once Gmail is reconnected.</p>
+  </details>
+</div></div>
+<script>
+const TOPICS = ['Projects & precedents', 'Ideas & concepts', 'Competitions & awards', 'Sustainability & materials', 'Industry & policy'];
+window.anState = window.anState || { topic: '', region: '', q: '' };
+const PAGE = 12;
+const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const isToday = (r) => r.date === TODAY;
+const isNew = (r) => r.added === TODAY;
+function badges(r) {
+  if (!isToday(r) && !isNew(r)) return null;
+  const b = document.createElement('div');
+  b.className = 'an-badges';
+  if (isToday(r)) { const t = document.createElement('span'); t.className = 'an-badge'; t.textContent = 'Published today'; b.append(t); }
+  else { const t = document.createElement('span'); t.className = 'an-badge is-new'; t.textContent = 'New today'; b.append(t); }
+  return b;
+}
+const isPhone = () => { const w = document.querySelector('.an-wrap'); return !!w && w.clientWidth <= 640; };
+if (!window.anState.limit) window.anState.limit = PAGE;
+const limit = () => (isPhone() ? window.anState.limit : Infinity);
+const enc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+const safeUrl = (u) => (/^https?:\/\//.test(u || '') ? u : null);
+const safeImg = (u) => (/^photos\/[A-Za-z0-9._-]+$/.test(u || '') ? u : null);
+const TILE = {
+  'Projects & precedents': { bg: '#7b3fe4', fg: '#f3ecff', short: 'Projects' },
+  'Competitions & awards': { bg: '#ff5a36', fg: '#fff3e6', short: 'Awards' },
+  'Sustainability & materials': { bg: '#13a35a', fg: '#eaffd0', short: 'Sustainability' },
+  'Industry & policy': { bg: '#2a5bd7', fg: '#ffffff', short: 'Industry & policy' },
+  'Ideas & concepts': { bg: '#ffc21a', fg: '#1a1a1a', short: 'Ideas' }
+};
+const colorFor = (c) => (TILE[c] || TILE['Industry & policy']).bg;
+
+dash.calc('totals', {
+  inputs: ['news'],
+  title: 'Story totals',
+  description: 'Number of stories, distinct sources, and competition or award stories in the feed.',
+  fn: (news) => [{
+    stories: news.length,
+    sources: new Set(news.map((r) => r.source)).size,
+    competitions: news.filter((r) => r.category === 'Competitions & awards').length
+  }]
+});
+
+dash.calc('byTopic', {
+  inputs: ['news'],
+  title: 'Stories by topic',
+  description: 'Number of stories in each of the five tracked topics.',
+  fn: (news) => ['Projects & precedents', 'Ideas & concepts', 'Competitions & awards', 'Sustainability & materials', 'Industry & policy']
+    .map((category) => ({ category, stories: news.filter((r) => r.category === category).length }))
+});
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function pill(category) {
+  const p = el('span', 'an-pill', category);
+  p.style.background = colorFor(category);
+  p.style.color = (TILE[category] || TILE['Industry & policy']).fg;
+  return p;
+}
+const hasPhoto = (r) => !!safeImg(r.image) && !(r.image_note || '').startsWith('Related');
+function tile(r) {
+  const k = TILE[r.category] || TILE['Industry & policy'];
+  const t = document.createElement('div');
+  t.className = 'an-tile';
+  t.style.background = k.bg;
+  t.style.color = k.fg;
+  const word = String(r.tags || r.category).split(',')[0].trim() || r.category;
+  const w = document.createElement('p');
+  w.className = 'an-tile-word';
+  w.textContent = word;
+  const longest = Math.max(...word.split(/\s+/).map((x) => x.length), 1);
+  w.style.setProperty('--fit', `${(88 / (longest * 0.66)).toFixed(1)}cqi`);
+  const c = document.createElement('span');
+  c.className = 'an-tile-topic';
+  c.textContent = k.short;
+  t.append(w, c);
+  return t;
+}
+function photo(r) {
+  const src = hasPhoto(r) ? safeImg(r.image) : null;
+  if (!src) return tile(r);
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = r.image_note && r.image_note.startsWith('Related') ? `Related image for: ${r.title}` : r.title;
+  img.loading = 'lazy';
+  return img;
+}
+
+[['k-stories', 'stories'], ['k-comp', 'competitions'], ['k-sources', 'sources']].forEach(([name, field]) => {
+  dash.draw(name, (e) => {
+    const t = dash.data('totals');
+    if (t.status === 'ok' && Array.isArray(t.data) && t.data[0]) {
+      e.textContent = String(t.data[0][field]);
+      e.classList.remove('dash-skeleton');
+    } else {
+      e.textContent = '—';
+      if (t.status !== 'loading') e.classList.remove('dash-skeleton');
+    }
+  });
+});
+
+function filtered() {
+  const n = dash.data('news');
+  if (n.status !== 'ok') return null;
+  const s = window.anState;
+  const q = (s.q || '').trim().toLowerCase();
+  return n.data.filter((r) =>
+    (!s.topic || r.category === s.topic) &&
+    (!s.fresh || isToday(r) || isNew(r)) &&
+    (!s.region || r.region === s.region) &&
+    (!q || [r.title, r.summary, r.tags, r.source, r.region].join(' ').toLowerCase().includes(q)));
+}
+
+function rerender(keepLimit) {
+  if (!keepLimit) window.anState.limit = PAGE;
+  dash.draw('more');
+  dash.draw('feed');
+  dash.draw('topics');
+  dash.draw('shown');
+  dash.draw('hero');
+}
+
+dash.draw('hero', (box) => {
+  const n = dash.data('news');
+  box.replaceChildren();
+  if (n.status !== 'ok') {
+    if (n.status !== 'loading') box.classList.remove('dash-skeleton');
+    return;
+  }
+  box.classList.remove('dash-skeleton');
+  const rows = filtered() || [];
+  const r = rows[0];
+  if (!r) return;
+  const url = safeUrl(r.url);
+  const a = el(url ? 'a' : 'div', 'an-hero');
+  if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  const img = photo(r);
+  if (img.tagName === 'IMG') { img.loading = 'eager'; a.append(img, el('div', 'an-hero-shade')); } else { a.classList.add('is-tile'); a.append(img, el('div', 'an-hero-shade')); }
+  const t = el('div', 'an-hero-text');
+  const h = el('h2', 'an-hero-title', r.title);
+  h.dataset.source = 'news';
+  h.dataset.field = 'title';
+  h.dataset.where = `id=${enc(r.id)}`;
+  const hb = badges(r);
+  t.append(pill(r.category));
+  if (hb) t.append(hb);
+  t.append(h, el('p', 'an-hero-sum', r.summary || ''), el('span', 'an-hero-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')));
+  a.append(t);
+  box.append(a);
+});
+
+dash.draw('topics', (box) => {
+  const b = dash.data('byTopic');
+  const n = dash.data('news');
+  box.replaceChildren();
+  const mk = (label, topic, count) => {
+    const btn = el('button', 'an-topic');
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(window.anState.topic === topic && !(topic === '' && window.anState.fresh)));
+    btn.append(document.createTextNode(label));
+    if (count != null) {
+      const c = el('span', 'an-n', String(count));
+      if (topic) {
+        c.dataset.source = 'byTopic';
+        c.dataset.field = 'stories';
+        c.dataset.where = `category=${enc(topic)}`;
+      }
+      btn.append(c);
+    }
+    btn.addEventListener('click', () => {
+      window.anState.topic = window.anState.topic === topic ? '' : topic;
+      if (topic === '') window.anState.fresh = false;
+      rerender();
+    });
+    return btn;
+  };
+  box.append(mk('All', '', n.status === 'ok' ? n.data.length : null));
+  if (n.status === 'ok') {
+    const freshCount = n.data.filter((r) => isToday(r) || isNew(r)).length;
+    const fb = el('button', 'an-topic is-fresh');
+    fb.type = 'button';
+    fb.setAttribute('aria-pressed', String(!!window.anState.fresh));
+    fb.append(document.createTextNode('Today'), el('span', 'an-n', String(freshCount)));
+    fb.addEventListener('click', () => { window.anState.fresh = !window.anState.fresh; rerender(); });
+    box.append(fb);
+  }
+  const rows = b.status === 'ok' && Array.isArray(b.data) ? b.data : TOPICS.map((category) => ({ category, stories: null }));
+  rows.forEach((d) => box.append(mk(d.category, d.category, d.stories)));
+});
+
+dash.draw('shown', (e) => {
+  const f = filtered();
+  e.textContent = f ? `${f.length} of ${dash.data('news').data.length}` : '—';
+});
+
+dash.draw('region', (sel) => {
+  const n = dash.data('news');
+  const regs = n.status === 'ok' ? [...new Set(n.data.map((r) => r.region))].sort() : [];
+  sel.replaceChildren(new Option('All regions', ''), ...regs.map((r) => new Option(r)));
+  sel.value = window.anState.region;
+  sel.onchange = () => { window.anState.region = sel.value; rerender(); };
+});
+
+dash.draw('feed', (box) => {
+  const n = dash.data('news');
+  box.replaceChildren();
+  if (n.status !== 'ok') {
+    if (n.status === 'error') box.append(el('p', 'an-empty', 'The news feed could not load.'));
+    if (n.status !== 'loading') box.classList.remove('dash-skeleton');
+    return;
+  }
+  box.classList.remove('dash-skeleton');
+  const rows = filtered().slice(1, 1 + limit());
+  if (!filtered().length) {
+    box.append(el('p', 'an-empty', 'No stories match these filters.'));
+    return;
+  }
+  rows.forEach((r) => {
+    const card = el('article', 'an-card');
+    const url = safeUrl(r.url);
+    const ph = el(url ? 'a' : 'div', 'an-photo');
+    if (url) { ph.href = url; ph.target = '_blank'; ph.rel = 'noopener noreferrer'; ph.tabIndex = -1; ph.setAttribute('aria-hidden', 'true'); }
+    const img = photo(r);
+    ph.append(img);
+    if (img.tagName === 'IMG') ph.append(pill(r.category));
+    const h = el('h3', 'an-card-title');
+    h.dataset.source = 'news';
+    h.dataset.field = 'title';
+    h.dataset.where = `id=${enc(r.id)}`;
+    if (url) {
+      const a = el('a', null, r.title);
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      h.append(a);
+    } else h.textContent = r.title;
+    const cb = badges(r);
+    card.append(ph);
+    if (cb) card.append(cb);
+    card.append(h, el('span', 'an-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')), el('p', 'an-sum', r.summary || ''));
+    box.append(card);
+  });
+});
+
+dash.draw('more', (btn) => {
+  const f = filtered();
+  const left = f && isPhone() ? Math.max(0, f.length - 1 - window.anState.limit) : 0;
+  btn.hidden = left === 0;
+  btn.textContent = `Show ${Math.min(left, PAGE)} more stories`;
+  btn.onclick = () => { window.anState.limit += PAGE; dash.draw('feed'); dash.draw('more'); };
+});
+
+document.querySelectorAll('.an-search').forEach((inp) => {
+  inp.addEventListener('input', () => {
+    window.anState.q = inp.value;
+    rerender();
+  });
+});
+</script>
+
+</body>
+</html>

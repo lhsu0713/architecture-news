@@ -1,0 +1,74 @@
+# Architecture News, settings. Edit with any text editor.
+
+[general]
+# Where the dashboard and database are written (relative to this folder, or a full path such as
+# "~/Google Drive/My Drive/Architecture News" to sync it to your phone).
+output_dir = "site"
+# Stories kept per day (the principles file sets the rules; these are hard limits).
+min_stories = 5
+max_stories = 12
+max_per_topic = 4
+max_per_source = 3
+# Only stories published within this many days.
+max_age_days = 3
+# Photos: longest side in pixels, and how long to keep them (0 = forever). Older stories show a keyword tile.
+photo_max_px = 900
+keep_photos_days = 365
+# Time zone for "today" tags.
+timezone = "Europe/London"
+
+[ai]
+# "auto" = use Claude when an ANTHROPIC_API_KEY is set (on GitHub: a repository secret), otherwise rules only.
+# true = always try Claude (also works after `ant auth login` on your computer). false = rules only.
+enabled = "auto"
+model = "claude-opus-5-6"
+effort = "medium"
+
+# ---- Sources ----
+# Commented-out sources (lines starting with #) block automatic feed readers from data centres.
+# They may work from your home connection: remove the # signs to try them.
+# Each source is an RSS/Atom feed. Add or remove freely. `weight` raises or lowers its stories.
+[[sources]]
+name = "ArchDaily"
+url = "https://feeds.feedburner.com/Archdaily"
+weight = 1.0
+
+[[sources]]
+name = "Dezeen"
+url = "https://www.dezeen.com/architecture/feed/"
+weight = 1.0
+
+[[sources]]
+name = "designboom"
+url = "https://www.designboom.com/architecture/feed/"
+weight = 0.9
+
+[[sources]]
+name = "Archinect"
+url = "https://archinect.com/feed/1/news"
+weight = 0.9
+
+# [[sources]]
+# name = "The Architect's Newspaper"
+# url = "https://www.archpaper.com/feed/"
+# weight = 0.9
+
+[[sources]]
+name = "The Architects' Journal"
+url = "https://www.architectsjournal.co.uk/feed"
+weight = 1.1
+
+# [[sources]]
+# name = "RIBA Journal"
+# url = "https://www.ribaj.com/rss"
+# weight = 1.1
+
+# [[sources]]
+# name = "Building Design"
+# url = "https://www.bdonline.co.uk/rss"
+# weight = 1.1
+
+[[sources]]
+name = "Wallpaper*"
+url = "https://www.wallpaper.com/feeds/architecture"
+weight = 0.7

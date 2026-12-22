@@ -1,0 +1,50 @@
+# Picking rules used when AI is off (and as a first filter when AI is on).
+# They follow principles.md. Words are matched in the title and description, case-insensitive.
+
+# ---- Topics: a story goes to the topic with the most matching words ----
+[topics."Projects & precedents"]
+words = ["completes", "completed", "opens", "home", "residence", "apartment", "apartments", "building", "studio", "office", "hotel", "church", "bridge", "campus", "cabin", "villa", "unveils", "unveiled", "reveals", "designs", "renovation", "extension",
+         "museum", "house", "housing", "tower", "library", "school", "pavilion", "station", "headquarters", "adaptive reuse",
+         "transforms", "converted", "restoration", "masterplan"]
+
+[topics."Ideas & concepts"]
+words = ["concept", "speculative", "proposal", "proposes", "prototype", "research", "experimental", "future of", "vision",
+         "biennale", "biennial", "exhibition", "manifesto", "typology", "ai-generated", "computational", "robotic",
+         "3d-printed", "3d printed", "floating", "modular", "co-living", "theory", "essay", "interview", "unbuilt"]
+
+[topics."Competitions & awards"]
+words = ["competition", "award", "awards", "prize", "shortlist", "shortlisted", "winner", "wins", "winning", "finalist",
+         "medal", "laureate", "jury", "open call", "call for entries", "pritzker", "stirling"]
+
+[topics."Sustainability & materials"]
+words = ["timber", "mass timber", "clt", "cross-laminated", "low-carbon", "low carbon", "net zero", "net-zero", "embodied carbon",
+         "carbon", "retrofit", "reuse", "circular", "bio-based", "hempcrete", "rammed earth", "straw", "bamboo", "passivhaus",
+         "solar", "climate", "biodiversity", "material"]
+
+[topics."Industry & policy"]
+words = ["regulation", "regulations", "building safety", "planning", "policy", "government", "council", "procurement",
+         "fees", "layoffs", "redundancies", "merger", "acquires", "arb", "building code",
+         "consultation", "minister", "housing target", "building regulator", "bsr", "grenfell"]
+
+# ---- Priority boosts (added to a story's score) ----
+[boost]
+uk = { score = 3.0, words = ["uk", "london", "england", "scotland", "wales", "northern ireland", "british", "manchester",
+       "birmingham", "glasgow", "edinburgh", "liverpool", "bristol", "leeds", "riba", "building safety regulator"] }
+asia = { score = 2.5, words = ["taiwan", "taipei", "kaohsiung", "taichung", "japan", "tokyo", "osaka", "kyoto", "korea", "seoul",
+         "hong kong", "china", "shanghai", "beijing", "shenzhen", "singapore"] }
+big_names = { score = 1.5, words = ["pritzker", "stirling prize", "royal gold medal", "aga khan", "mies van der rohe", "world architecture festival",
+              "dezeen awards", "zaha hadid", "foster", "herzog", "big ", "oma", "snohetta", "snøhetta", "kengo kuma", "sanaa", "mvrdv",
+              "heatherwick", "adjaye", "david chipperfield", "sou fujimoto", "junya ishigami"] }
+timber_reuse = { score = 1.0, words = ["mass timber", "clt", "adaptive reuse", "retrofit", "low-carbon", "embodied carbon"] }
+
+# ---- Leave out (any match drops the story) ----
+[exclude]
+words = ["sponsored", "partner content", "promoted", "in partnership with", "advertorial", "giveaway", "sale", "discount",
+         "furniture", "lamp", "chair", "sofa", "kitchen", "bathroom", "watch", "sneaker", "fashion", "car ", "yacht",
+         "product launch", "collection", "listicle", "real estate listing", "for sale", "celebrity", "dezeen jobs",
+         "jobs", "webinar", "get lectured", "lecture series", "the 10 best", "10 best", "best of 20", "top 10", "most popular", "podcast:", "roundup", "this week's review", "lookbook", "moodboard", "dezeen debate", "dezeen agenda"]
+
+# ---- Words never used as the keyword on a tile (verbs and filler) ----
+[tags]
+skip = ["completes", "completed", "opens", "unveils", "unveiled", "reveals", "designs", "transforms", "converted",
+        "wins", "winning", "winner", "proposes", "award", "awards", "studio", "building", "home", "office", "material", "code"]

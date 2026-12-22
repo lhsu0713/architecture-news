@@ -1,0 +1,8 @@
+feedparser>=6.0
+requests>=2.31
+pillow>=10.0
+tomli>=2.0; python_version < "3.11"
+tzdata; sys_platform == "win32"
+# Optional, only needed for AI picking:
+anthropic>=2.0
+pydantic>=2.0
