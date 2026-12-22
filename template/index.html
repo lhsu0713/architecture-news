@@ -17,20 +17,13 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .dash-skeleton{min-height:1em}
 .an-updated{display:block;margin-top:2px}
 @media (max-width:640px){body{padding:12px}}
-.an-lock{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--color-bg);padding:24px}
-.an-lock[hidden]{display:none}
-.an-lock form{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
-.an-lock h1{font-size:28px;line-height:1.1;margin:0;letter-spacing:-0.02em}
-.an-lock input{font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--color-border-line);border-radius:10px;background:var(--color-bg);color:var(--color-fg)}
-.an-lock button{font:inherit;font-size:17px;font-weight:600;padding:12px;border:0;border-radius:10px;background:#7b3fe4;color:#fff;cursor:pointer}
-.an-lock p{margin:0;min-height:1.3em;color:#ff5a36;font-size:14px}
 </style>
 <script src="data.js"></script>
 <script>
 // Tiny stand-in for the hosted dashboard's data layer, so the same page code runs from a plain file.
 (function(){
   const draws = {}, calcs = {};
-  let NEWS = Array.isArray(window.NEWS) ? window.NEWS : [];
+  const NEWS = Array.isArray(window.NEWS) ? window.NEWS : [];
   window.d3 = { max: (a, f) => Math.max(...a.map(f)) };
   window.dash = {
     colors: ['#7b3fe4', '#ff5a36', '#13a35a', '#2a5bd7', '#ffc21a'],
@@ -41,52 +34,20 @@ body{padding:20px;max-width:1280px;margin:0 auto}
       document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => draws[name] && draws[name](el));
     },
     onData: (f) => f(),
-    _set: (rows) => { NEWS = rows; },
     _all: () => Object.keys(draws).forEach((k) => window.dash.draw(k))
   };
   let w = 0;
   window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40) { w = window.innerWidth; window.dash._all(); } });
   document.addEventListener('DOMContentLoaded', () => {
     w = window.innerWidth;
-    const show = () => {
-      window.dash._all();
-      const u = document.getElementById('updated');
-      if (u && window.NEWS_UPDATED) u.textContent = 'Updated ' + window.NEWS_UPDATED;
-    };
-    if (!window.NEWS_LOCKED) { show(); return; }
-    // Password page: the news is encrypted with the password (PBKDF2 + AES-GCM) and opened in the browser.
-    const L = window.NEWS_LOCKED, KEY = 'archnews-pw';
-    const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-    const open = async (pw) => {
-      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(L.salt), iterations: L.iter, hash: 'SHA-256' },
-        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(L.iv) }, key, b64(L.data));
-      const o = JSON.parse(new TextDecoder().decode(plain));
-      window.dash._set(o.news); window.NEWS_UPDATED = o.updated;
-    };
-    const lock = document.getElementById('lock'), form = document.getElementById('lock-form'),
-      input = document.getElementById('lock-pw'), msg = document.getElementById('lock-msg');
-    const unlock = async (pw, quiet) => {
-      try { await open(pw); localStorage.setItem(KEY, pw); lock.hidden = true; show(); return true; }
-      catch (e) { if (!quiet) { msg.textContent = 'Wrong password, try again.'; input.select(); } return false; }
-    };
-    form.addEventListener('submit', (e) => { e.preventDefault(); unlock(input.value, false); });
-    const saved = localStorage.getItem(KEY);
-    (saved ? unlock(saved, true) : Promise.resolve(false)).then((ok) => { if (!ok) { lock.hidden = false; input.focus(); } });
+    window.dash._all();
+    const u = document.getElementById('updated');
+    if (u && window.NEWS_UPDATED) u.textContent = 'Updated ' + window.NEWS_UPDATED;
   });
 })();
 </script>
 </head>
 <body>
-<div class="an-lock" id="lock" hidden>
-  <form id="lock-form" autocomplete="on">
-    <h1>Architecture News</h1>
-    <input id="lock-pw" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
-    <button type="submit">Open</button>
-    <p id="lock-msg" role="alert"></p>
-  </form>
-</div>
 <style>
 .an-wrap{container-type:inline-size}
 .an{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:grid;gap:var(--cds-gap-lg);min-width:0}

@@ -19,7 +19,6 @@ It runs in two places, with the same code:
 | `config.toml` | Settings: sources (RSS feeds), stories per day, photo size, AI on/off. |
 | `archnews.py` | The program. |
 | `template/index.html` | The dashboard design (phone and computer layouts, big-type tiles, Today tags). |
-| `web/` | The password-page copy of the site that gets published. |
 | `site/` | The output: `index.html` (open this), `news.db` (database), `news.json`, `master.csv` (opens in Excel or Google Sheets), `daily/` (one file per day), `photos/`. |
 | `.github/workflows/daily.yml` | The daily schedule on GitHub. |
 
@@ -34,21 +33,21 @@ It runs in two places, with the same code:
    with a key from https://platform.claude.com. With `enabled = "auto"` in `config.toml`, the run then uses Claude to apply
    `principles.md` and write the summaries. It costs a few pence a day. Without the key it uses `rules.toml`.
 
-### A private website with a password page (Cloudflare, free)
+### A private website with a password (Cloudflare, free)
 
-Each run also builds `web/`, a copy of the dashboard that opens with a password page. The news in it is encrypted with the
-password, so nobody can read it without the password, even from the page source. The password is `password` under
-`[website]` in `config.toml`. Your browser remembers it after the first time.
+GitHub Pages sites are always public. For a password-locked dashboard:
 
-1. Create a free account at https://dash.cloudflare.com and copy your **Account ID** (account home page, three-dot menu > Copy account ID).
+1. Create a free account at https://dash.cloudflare.com and copy your **Account ID** (Account home > the three dots next to your account > Copy account ID).
 2. **My Profile > API Tokens > Create Token > Create Custom Token**, permission *Account > Cloudflare Pages > Edit*. Copy the token.
 3. In this repository: **Settings > Secrets and variables > Actions**.
-   - Secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SITE_PASSWORD` (the password you want).
    - Variables: `PUBLISH_CLOUDFLARE` = `true`.
 4. **Actions > Daily architecture news > Run workflow**.
-5. Open `https://architecture-news.pages.dev` and type the password. On a phone, add it to your home screen.
+5. Open `https://architecture-news.pages.dev`. The browser asks for a user name and password: type anything as the name and
+   your password. It remembers it. On a phone, add the page to your home screen.
 
-To change the password, edit `config.toml` and run the workflow again. Photos aren't encrypted, only the news list.
+To change the password, change the `SITE_PASSWORD` secret and run the workflow again. This is simple protection, good for
+keeping a personal page out of sight; it isn't meant for secrets.
 
 To change sources or rules on GitHub, open the file in the repository, press the pencil icon, edit, and commit.
 
