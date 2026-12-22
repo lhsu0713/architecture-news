@@ -149,6 +149,14 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-grid.is-list .an-sum,.an-grid.is-list .an-badges{display:none}
 .an-grid.is-list .an-card-media{display:contents}
 .an-grid.is-list .an-card-media .an-photo{grid-area:ph}
+.an-archive{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md) var(--cds-pad-lg);display:grid;gap:6px;max-height:60vh;overflow:auto}
+.an-archive h3{font-family:var(--font-anthropic-serif);font-weight:400;font-size:18px;margin:8px 0 2px}
+.an-days{display:flex;flex-wrap:wrap;gap:6px}
+.an-daychip{display:inline-flex;gap:8px;align-items:baseline;border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.an-daychip b{font-weight:600;font-variant-numeric:tabular-nums;opacity:.65}
+.an-daychip:hover,.an-daychip[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.an-daybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--cds-radius);background:var(--color-panel);margin-bottom:var(--cds-gap-sm)}
+.an-daybar strong{font-weight:600;margin-right:auto}
 @container (max-width: 640px){
   .an-grid.is-list .an-card-title{font-size:16px}
   .an-day h2{font-size:20px}
@@ -200,6 +208,7 @@ body{padding:20px;max-width:1280px;margin:0 auto}
       <p class="an-count">Showing <b data-draw="shown">—</b> stories<span data-draw="unread"></span></p>
       <div class="an-tools" data-draw="tools"></div>
     </div>
+    <div data-draw="archive"></div>
     <div class="an-grid dash-skeleton" data-draw="feed" data-source="news"></div>
     <button type="button" class="an-more" data-draw="more" hidden>Show more stories</button>
   </section>
@@ -288,7 +297,7 @@ const markRead = (id) => {
 };
 window.anState.view = localStorage.getItem(VIEW_KEY) || 'grid';
 const DAY = 86400000;
-// By default only the last 7 days are shown. "All dates", search and Starred reach the whole archive.
+// By default only the last 7 days are shown. The Archive panel opens any earlier day; search and Starred reach everything.
 const inWeek = (r) => (Date.parse(TODAY) - Date.parse(r.added || r.date || '1970-01-01')) / DAY < 7;
 const dayLabel = (d) => {
   if (!d) return 'Earlier';
@@ -395,7 +404,7 @@ function filtered() {
     (!s.topic || r.category === s.topic) &&
     (!s.fresh || isToday(r) || isNew(r)) &&
     (!s.starred || stars.has(r.id)) &&
-    (s.allDates || q || s.starred || inWeek(r)) &&
+    (s.day ? (r.added || r.date) === s.day : (q || s.starred || inWeek(r))) &&
     (!s.region || r.region === s.region) &&
     (!q || [r.title, r.summary, r.tags, r.source, r.region].join(' ').toLowerCase().includes(q)));
 }
@@ -416,6 +425,7 @@ function rerender(keepLimit) {
   dash.draw('topics');
   dash.draw('shown');
   dash.draw('unread');
+  dash.draw('archive');
   dash.draw('hero');
 }
 
@@ -528,13 +538,63 @@ dash.draw('tools', (box) => {
     b.addEventListener('click', () => { window.anState.view = v; localStorage.setItem(VIEW_KEY, v); dash.draw('tools'); dash.draw('feed'); });
     box.append(b);
   });
-  const d = el('button', 'an-tool', 'All dates');
+  const d = el('button', 'an-tool', '\u{1F5C2} Archive');
   d.type = 'button';
-  d.title = 'Show stories older than 7 days too';
-  d.setAttribute('aria-pressed', String(!!window.anState.allDates));
+  d.title = 'Open stories from an earlier day';
+  d.setAttribute('aria-pressed', String(!!window.anState.archiveOpen));
   d.style.marginRight = '6px';
-  d.addEventListener('click', () => { window.anState.allDates = !window.anState.allDates; if (window.anState.allDates) needArchive(); dash.draw('tools'); rerender(); });
+  d.addEventListener('click', () => { window.anState.archiveOpen = !window.anState.archiveOpen; dash.draw('tools'); dash.draw('archive'); });
   box.prepend(d);
+});
+
+// ---- Archive panel: dates grouped by month; tap a date to see that day's stories.
+const LATEST = Array.isArray(window.NEWS) ? window.NEWS : [];
+const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtMonth = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+function openDay(day) {
+  window.anState.day = day;
+  window.anState.archiveOpen = false;
+  const done = (rows) => { dash._set(rows); window.anState.topic = ''; window.anState.fresh = false; window.anState.starred = false; dash._all(); window.scrollTo({ top: document.getElementById('feature').offsetTop - 10, behavior: 'smooth' }); };
+  if (Array.isArray(window.NEWS_ALL)) { done(window.NEWS_ALL.filter((r) => (r.added || r.date) === day)); return; }
+  const sc = document.createElement('script');
+  sc.src = `archive/${day}.js?v=${encodeURIComponent(window.NEWS_UPDATED || '')}`;
+  sc.onload = () => { done(Array.isArray(window.NEWS_DAY) ? window.NEWS_DAY : []); sc.remove(); };
+  sc.onerror = () => { done([]); };
+  document.head.append(sc);
+}
+function closeDay() { window.anState.day = ''; dash._set(Array.isArray(window.NEWS_ALL) && archiveState === 'ready' ? window.NEWS_ALL : LATEST); dash._all(); }
+
+dash.draw('archive', (box) => {
+  box.replaceChildren();
+  const s = window.anState;
+  if (s.day) {
+    const bar = el('div', 'an-daybar');
+    bar.append(el('strong', null, '\u{1F5C2} ' + new Date(s.day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
+    const back = el('button', 'an-tool', '\u2190 Back to latest');
+    back.type = 'button';
+    back.addEventListener('click', closeDay);
+    const other = el('button', 'an-tool', 'Other dates');
+    other.type = 'button';
+    other.addEventListener('click', () => { s.archiveOpen = true; dash.draw('archive'); dash.draw('tools'); });
+    bar.append(back, other);
+    box.append(bar);
+  }
+  if (!s.archiveOpen) return;
+  const days = Array.isArray(window.NEWS_DAYS) ? window.NEWS_DAYS : [];
+  const panel = el('div', 'an-archive');
+  if (!days.length) panel.append(el('p', 'an-empty', 'No earlier days yet.'));
+  let month = null, row = null;
+  days.forEach(([day, count]) => {
+    const m = fmtMonth(day);
+    if (m !== month) { month = m; panel.append(el('h3', null, m)); row = el('div', 'an-days'); panel.append(row); }
+    const b = el('button', 'an-daychip');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(s.day === day));
+    b.append(el('span', null, fmtDay(day)), el('b', null, String(count)));
+    b.addEventListener('click', () => { openDay(day); dash.draw('tools'); });
+    row.append(b);
+  });
+  box.append(panel);
 });
 
 dash.draw('feed', (box) => {

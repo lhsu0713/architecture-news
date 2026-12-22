@@ -506,6 +506,18 @@ def publish(con: sqlite3.Connection, cfg: Settings, today: str, new_ids: list[st
         "window.NEWS = " + json.dumps(recent, ensure_ascii=False) + ";\nwindow.NEWS_UPDATED = " + json.dumps(stamp)
         + ";\nwindow.NEWS_TOTAL = " + str(len(data)) + ";\n", encoding="utf-8")
     (out / "archive.js").write_text("window.NEWS_ALL = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
+    # One small file per day for the Archive panel: archive/<day>.js, loaded when you tap that date.
+    days: dict[str, list] = {}
+    for d in data:
+        days.setdefault(d.get("added") or d.get("date") or "unknown", []).append(d)
+    (out / "archive").mkdir(exist_ok=True)
+    for day, items in days.items():
+        f = out / "archive" / f"{day}.js"
+        body = "window.NEWS_DAY = " + json.dumps(items, ensure_ascii=False) + ";\n"
+        if not f.exists() or f.read_text(encoding="utf-8") != body:
+            f.write_text(body, encoding="utf-8")
+    with open(out / "data.js", "a", encoding="utf-8") as f:
+        f.write("window.NEWS_DAYS = " + json.dumps(sorted(([k, len(v)] for k, v in days.items()), reverse=True)) + ";\n")
     (out / "news.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.copyfile(HERE / "template" / "index.html", out / "index.html")
     if (HERE / "template" / "app").exists():  # app icon and home-screen settings
