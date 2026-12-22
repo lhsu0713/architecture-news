@@ -80,4 +80,16 @@ jobs:
           fi
           npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || true
           printf '%s' "$SITE_PASSWORD" | npx --yes wrangler@4 pages secret put SITE_PASSWORD --project-name="$PROJECT"
+          # Star sync between devices: a small Cloudflare KV store. Needs the token permission
+          # "Workers KV Storage: Edit". Without it, stars still work but stay on each device.
+          NS=architecture-news-stars
+          find_ns() { npx --yes wrangler@4 kv namespace list 2>/dev/null | python3 -c "import json,sys; print(next((n['id'] for n in json.load(sys.stdin) if n['title'] == '$NS'), ''))" 2>/dev/null; }
+          ID=$(find_ns || true)
+          if [ -z "$ID" ]; then npx --yes wrangler@4 kv namespace create "$NS" >/dev/null 2>&1 || true; ID=$(find_ns || true); fi
+          if [ -n "$ID" ]; then
+            printf 'name = "%s"\npages_build_output_dir = "site"\ncompatibility_date = "2026-12-01"\n\n[[kv_namespaces]]\nbinding = "STARS"\nid = "%s"\n' "$PROJECT" "$ID" > wrangler.toml
+            echo "Star sync is on."
+          else
+            echo "::warning::Star sync is off: add the permission 'Workers KV Storage: Edit' to the Cloudflare token. Stars still work on each device."
+          fi
           npx --yes wrangler@4 pages deploy site --project-name="$PROJECT" --branch=main

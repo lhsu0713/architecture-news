@@ -106,6 +106,13 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-more{justify-self:center;border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:999px;padding:10px 22px;font:inherit;font-size:var(--cds-font-size-body);cursor:pointer}
 .an-more[hidden]{display:none}
 .an-hero-sum{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.an-star{position:absolute;right:8px;top:8px;z-index:3;width:38px;height:38px;border-radius:999px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:38px;text-align:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.an-star[aria-pressed="true"]{background:#ffc21a;color:#1a1a1a}
+.an-star:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.an-card-media{position:relative}
+.an-hero-wrap{position:relative}
+.an-hero-wrap .an-star{right:14px;top:14px;width:44px;height:44px;line-height:44px;font-size:22px}
+.an-photo .an-note{right:auto;left:10px;top:auto;bottom:10px}
 @container (max-width: 640px){
   .an{gap:var(--cds-gap-md)}
   .an-head{flex-direction:column;align-items:flex-start;gap:var(--cds-gap-sm)}
@@ -191,6 +198,44 @@ const TILE = {
 };
 const colorFor = (c) => (TILE[c] || TILE['Industry & policy']).bg;
 
+
+// ---- Stars: saved on this device, and shared between devices when the website has sync switched on.
+const STAR_KEY = 'archnews-stars';
+const stars = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || '[]'));
+let starSync = false;
+const saveStars = () => {
+  localStorage.setItem(STAR_KEY, JSON.stringify([...stars]));
+  if (starSync) fetch('api/stars', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [...stars] }) }).catch(() => {});
+};
+if (location.protocol.startsWith('http')) {
+  fetch('api/stars', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !d.sync) return;
+    starSync = true;
+    const before = stars.size;
+    if (!localStorage.getItem(STAR_KEY + '-synced')) d.ids.forEach((id) => stars.add(id)); // first time on this device: keep both
+    else { stars.clear(); d.ids.forEach((id) => stars.add(id)); }
+    localStorage.setItem(STAR_KEY + '-synced', '1');
+    if (before !== d.ids.length || stars.size !== d.ids.length) saveStars(); else localStorage.setItem(STAR_KEY, JSON.stringify([...stars]));
+    rerender(true);
+  }).catch(() => {});
+}
+function starBtn(r) {
+  const b = el('button', 'an-star');
+  b.type = 'button';
+  const on = stars.has(r.id);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Remove star' : 'Star this story');
+  b.title = on ? 'Starred' : 'Star';
+  b.textContent = on ? '\u2605' : '\u2606';
+  b.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (stars.has(r.id)) stars.delete(r.id); else stars.add(r.id);
+    saveStars();
+    rerender(true);
+  });
+  return b;
+}
+
 dash.calc('totals', {
   inputs: ['news'],
   title: 'Story totals',
@@ -272,6 +317,7 @@ function filtered() {
   return n.data.filter((r) =>
     (!s.topic || r.category === s.topic) &&
     (!s.fresh || isToday(r) || isNew(r)) &&
+    (!s.starred || stars.has(r.id)) &&
     (!s.region || r.region === s.region) &&
     (!q || [r.title, r.summary, r.tags, r.source, r.region].join(' ').toLowerCase().includes(q)));
 }
@@ -311,7 +357,9 @@ dash.draw('hero', (box) => {
   if (hb) t.append(hb);
   t.append(h, el('p', 'an-hero-sum', r.summary || ''), el('span', 'an-hero-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')));
   a.append(t);
-  box.append(a);
+  const wrap = el('div', 'an-hero-wrap');
+  wrap.append(a, starBtn(r));
+  box.append(wrap);
 });
 
 dash.draw('topics', (box) => {
@@ -321,7 +369,7 @@ dash.draw('topics', (box) => {
   const mk = (label, topic, count) => {
     const btn = el('button', 'an-topic');
     btn.type = 'button';
-    btn.setAttribute('aria-pressed', String(window.anState.topic === topic && !(topic === '' && window.anState.fresh)));
+    btn.setAttribute('aria-pressed', String(window.anState.topic === topic && !(topic === '' && (window.anState.fresh || window.anState.starred))));
     btn.append(document.createTextNode(label));
     if (count != null) {
       const c = el('span', 'an-n', String(count));
@@ -334,7 +382,7 @@ dash.draw('topics', (box) => {
     }
     btn.addEventListener('click', () => {
       window.anState.topic = window.anState.topic === topic ? '' : topic;
-      if (topic === '') window.anState.fresh = false;
+      if (topic === '') { window.anState.fresh = false; window.anState.starred = false; }
       rerender();
     });
     return btn;
@@ -348,6 +396,12 @@ dash.draw('topics', (box) => {
     fb.append(document.createTextNode('Today'), el('span', 'an-n', String(freshCount)));
     fb.addEventListener('click', () => { window.anState.fresh = !window.anState.fresh; rerender(); });
     box.append(fb);
+    const sb = el('button', 'an-topic is-fresh');
+    sb.type = 'button';
+    sb.setAttribute('aria-pressed', String(!!window.anState.starred));
+    sb.append(document.createTextNode('\u2605 Starred'), el('span', 'an-n', String(n.data.filter((r) => stars.has(r.id)).length)));
+    sb.addEventListener('click', () => { window.anState.starred = !window.anState.starred; rerender(); });
+    box.append(sb);
   }
   const rows = b.status === 'ok' && Array.isArray(b.data) ? b.data : TOPICS.map((category) => ({ category, stories: null }));
   rows.forEach((d) => box.append(mk(d.category, d.category, d.stories)));
@@ -377,7 +431,7 @@ dash.draw('feed', (box) => {
   box.classList.remove('dash-skeleton');
   const rows = filtered().slice(1, 1 + limit());
   if (!filtered().length) {
-    box.append(el('p', 'an-empty', 'No stories match these filters.'));
+    box.append(el('p', 'an-empty', window.anState.starred && !stars.size ? 'No starred stories yet. Tap \u2606 on a story to keep it here.' : 'No stories match these filters.'));
     return;
   }
   rows.forEach((r) => {
@@ -398,7 +452,9 @@ dash.draw('feed', (box) => {
       h.append(a);
     } else h.textContent = r.title;
     const cb = badges(r);
-    card.append(ph);
+    const media = el('div', 'an-card-media');
+    media.append(ph, starBtn(r));
+    card.append(media);
     if (cb) card.append(cb);
     card.append(h, el('span', 'an-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')), el('p', 'an-sum', r.summary || ''));
     box.append(card);
