@@ -571,9 +571,12 @@ def run(cfg: Settings, dry: bool) -> int:
         c.score += c.buzz
     kept = [c for c in uniq if not excluded(c, cfg.rules)]
     print(f"{len(uniq)} new candidates, {len(uniq) - len(kept)} left out by the exclude rules.")
+    # With AI on, Claude sees every candidate and judges quality itself; min_score applies to keyword picking.
     weak = [c for c in kept if c.score < cfg.min_score]
-    kept = [c for c in kept if c.score >= cfg.min_score]
-    if weak:
+    strong = [c for c in kept if c.score >= cfg.min_score]
+    if not cfg.ai_enabled:
+        kept = strong
+    if weak and not cfg.ai_enabled:
         print(f"{len(weak)} left out for scoring under min_score ({cfg.min_score}).")
     # The daily limit counts stories already added earlier today, so extra runs don't pile up.
     done_today = con.execute("SELECT COUNT(*) FROM stories WHERE added=?", (today,)).fetchone()[0]
@@ -588,7 +591,7 @@ def run(cfg: Settings, dry: bool) -> int:
         if picked is not None:
             picked = balance(picked, cfg)
     if picked is None:
-        picked = balance(kept, cfg)
+        picked = balance(strong, cfg)
 
     picked = picked[:room]
     print(f"Picked {len(picked)} stories:")
