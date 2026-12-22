@@ -54,10 +54,10 @@ jobs:
 
   cloudflare:
     # Password-locked website on Cloudflare Pages (free).
-    # Needs the variable PUBLISH_CLOUDFLARE=true and the secrets
-    # CLOUDFLARE_API_TOKEN and SITE_PASSWORD. The account ID is written below.
+    # Runs when the secrets CLOUDFLARE_API_TOKEN and SITE_PASSWORD are set. The account ID is written below.
+    # To switch it off, add the repository variable PUBLISH_CLOUDFLARE = false.
     needs: update
-    if: vars.PUBLISH_CLOUDFLARE == 'true'
+    if: vars.PUBLISH_CLOUDFLARE != 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -75,6 +75,9 @@ jobs:
           node-version: 22
       - name: Deploy with password
         run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$SITE_PASSWORD" ]; then
+            echo "::warning::Cloudflare website skipped: add the secrets CLOUDFLARE_API_TOKEN and SITE_PASSWORD."; exit 0
+          fi
           npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || true
           printf '%s' "$SITE_PASSWORD" | npx --yes wrangler@4 pages secret put SITE_PASSWORD --project-name="$PROJECT"
           npx --yes wrangler@4 pages deploy site --project-name="$PROJECT" --branch=main
