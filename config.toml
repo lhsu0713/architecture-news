@@ -46,12 +46,13 @@ weight = 1.0
 topic = "Ideas & concepts"
 max_age_days = 10   # essays come out less often
 
-[[sources]]
-name = "Places Journal"
-url = "https://placesjournal.org/feed/"
-weight = 1.0
-topic = "Ideas & concepts"
-max_age_days = 10   # essays come out less often
+# Places Journal blocks automatic readers from data centres (403):
+# [[sources]]
+# name = "Places Journal"
+# url = "https://placesjournal.org/feed/"
+# weight = 1.0
+# topic = "Ideas & concepts"
+# max_age_days = 10   # essays come out less often
 
 [[sources]]
 name = "designboom"

@@ -187,8 +187,7 @@ function badges(r) {
   if (!isToday(r) && !isNew(r)) return null;
   const b = document.createElement('div');
   b.className = 'an-badges';
-  if (isToday(r)) { const t = document.createElement('span'); t.className = 'an-badge'; t.textContent = 'Published today'; b.append(t); }
-  else { const t = document.createElement('span'); t.className = 'an-badge is-new'; t.textContent = 'New today'; b.append(t); }
+  const t = document.createElement('span'); t.className = 'an-badge'; t.textContent = 'New today'; b.append(t);
   return b;
 }
 const isPhone = () => { const w = document.querySelector('.an-wrap'); return !!w && w.clientWidth <= 640; };
