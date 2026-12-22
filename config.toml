@@ -12,7 +12,7 @@ max_per_source = 3
 # Only stories published within this many days.
 max_age_days = 3
 # Photos: longest side in pixels, and how long to keep them (0 = forever). Older stories show a keyword tile.
-photo_max_px = 900
+photo_max_px = 640
 keep_photos_days = 365
 # Time zone for "today" tags.
 timezone = "Europe/London"
