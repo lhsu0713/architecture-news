@@ -43,8 +43,8 @@ GitHub Pages sites are always public. For a password-locked dashboard:
    - Secrets: `CLOUDFLARE_API_TOKEN` and `SITE_PASSWORD` (the password you want). Put your Account ID in `.github/workflows/daily.yml`.
    - Variables: `PUBLISH_CLOUDFLARE` = `true`.
 4. **Actions > Daily architecture news > Run workflow**.
-5. Open `https://architecture-news.pages.dev`. The browser asks for a user name and password: type anything as the name and
-   your password. It remembers it. On a phone, add the page to your home screen.
+5. Open `https://architecture-news.pages.dev` and type the password on the password page. Each device stays signed in for a
+   year. On a phone, add the page to your home screen.
 
 To change the password, change the `SITE_PASSWORD` secret and run the workflow again. This is simple protection, good for
 keeping a personal page out of sight; it isn't meant for secrets.
