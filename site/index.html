@@ -133,6 +133,7 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-unread{font-weight:var(--cds-font-weight-medium);color:var(--color-fg)}
 .an-tools{display:flex;gap:6px;align-items:center}
 .an-tool{border:1px solid var(--color-border-line);background:transparent;color:var(--color-fg);border-radius:999px;padding:4px 12px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
+.an-tool svg,.an-daybar strong svg{vertical-align:-2px}
 .an-tool[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
 .an-grid.is-list{grid-template-columns:1fr;gap:0}
 .an-grid.is-list .an-day{margin:var(--cds-gap-lg) 0 var(--cds-gap-xs)}
@@ -219,6 +220,8 @@ body{padding:20px;max-width:1280px;margin:0 auto}
   </details>
 </div></div>
 <script>
+const CAL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+const withIcon = (node, text) => { node.innerHTML = CAL_SVG; node.append(document.createTextNode(' ' + text)); return node; };
 const TOPICS = ['Projects & precedents', 'Ideas & concepts', 'Competitions & awards', 'Sustainability & materials', 'Industry & policy'];
 window.anState = window.anState || { topic: '', region: '', q: '' };
 const PAGE = 12;
@@ -538,7 +541,7 @@ dash.draw('tools', (box) => {
     b.addEventListener('click', () => { window.anState.view = v; localStorage.setItem(VIEW_KEY, v); dash.draw('tools'); dash.draw('feed'); });
     box.append(b);
   });
-  const d = el('button', 'an-tool', '\u{1F5C2} Archive');
+  const d = withIcon(el('button', 'an-tool'), 'Archive');
   d.type = 'button';
   d.title = 'Open stories from an earlier day';
   d.setAttribute('aria-pressed', String(!!window.anState.archiveOpen));
@@ -569,7 +572,7 @@ dash.draw('archive', (box) => {
   const s = window.anState;
   if (s.day) {
     const bar = el('div', 'an-daybar');
-    bar.append(el('strong', null, '\u{1F5C2} ' + new Date(s.day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
+    bar.append(withIcon(el('strong'), new Date(s.day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
     const back = el('button', 'an-tool', '\u2190 Back to latest');
     back.type = 'button';
     back.addEventListener('click', closeDay);
