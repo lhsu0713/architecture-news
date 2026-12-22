@@ -101,6 +101,7 @@ body{padding:20px;max-width:1280px;margin:0 auto}
 .an-badge{font-size:11px;font-weight:var(--cds-font-weight-medium);letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--color-fg);color:var(--color-bg)}
 .an-badge.is-new{background:transparent;color:var(--color-fg);border:1px solid var(--color-fg)}
 .an-hero .an-badge{background:#fff;color:#000}
+.an-hero .an-badge.is-hot{background:#ff5a36;color:#fff;text-transform:none;letter-spacing:0}
 .an-hero .an-badge.is-new{background:transparent;color:#fff;border-color:#fff}
 .an-topic.is-fresh{font-weight:var(--cds-font-weight-medium)}
 .an-tile{position:absolute;inset:0;display:block;padding:0;overflow:hidden}
@@ -329,6 +330,15 @@ function filtered() {
     (!q || [r.title, r.summary, r.tags, r.source, r.region].join(' ').toLowerCase().includes(q)));
 }
 
+// The big headline: today's most-read story (on a site's most-read list, or covered by the most sites).
+// If nothing has a popularity signal today, the newest story is used.
+function topStory(rows) {
+  if (!rows || !rows.length) return null;
+  let best = null;
+  rows.forEach((r) => { if (r.buzz_day === TODAY && +r.buzz > 0 && (!best || +r.buzz > +best.buzz)) best = r; });
+  return best || rows[0];
+}
+
 function rerender(keepLimit) {
   if (!keepLimit) window.anState.limit = PAGE;
   dash.draw('more');
@@ -347,7 +357,7 @@ dash.draw('hero', (box) => {
   }
   box.classList.remove('dash-skeleton');
   const rows = filtered() || [];
-  const r = rows[0];
+  const r = topStory(rows);
   if (!r) return;
   const url = safeUrl(r.url);
   const a = el(url ? 'a' : 'div', 'an-hero');
@@ -359,7 +369,8 @@ dash.draw('hero', (box) => {
   h.dataset.source = 'news';
   h.dataset.field = 'title';
   h.dataset.where = `id=${enc(r.id)}`;
-  const hb = badges(r);
+  const hb = badges(r) || (r.buzz_day === TODAY && r.buzz_note ? el('div', 'an-badges') : null);
+  if (hb && r.buzz_day === TODAY && r.buzz_note) { const m = el('span', 'an-badge is-hot', '\u{1F525} ' + r.buzz_note); hb.append(m); }
   t.append(pill(r.category));
   if (hb) t.append(hb);
   t.append(h, el('p', 'an-hero-sum', r.summary || ''), el('span', 'an-hero-meta', [r.when, r.source, r.region].filter(Boolean).join(' · ')));
@@ -436,7 +447,8 @@ dash.draw('feed', (box) => {
     return;
   }
   box.classList.remove('dash-skeleton');
-  const rows = filtered().slice(1, 1 + limit());
+  const top = topStory(filtered());
+  const rows = filtered().filter((x) => x !== top).slice(0, limit());
   if (!filtered().length) {
     box.append(el('p', 'an-empty', window.anState.starred && !stars.size ? 'No starred stories yet. Tap \u2606 on a story to keep it here.' : 'No stories match these filters.'));
     return;

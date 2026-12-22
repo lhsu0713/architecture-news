@@ -83,6 +83,7 @@ class Settings:
     ai_effort: str
     sources: list[dict]
     rules: dict
+    popular: list = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "Settings":
@@ -108,6 +109,7 @@ class Settings:
             ai_effort=str(ai.get("effort", "medium")),
             sources=c.get("sources", []),
             rules=load_toml("rules.toml"),
+            popular=c.get("popular", []),
         )
 
 
@@ -140,6 +142,11 @@ def db_open(out: Path) -> sqlite3.Connection:
     con = sqlite3.connect(out / "news.db")
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    have = {r[1] for r in con.execute("PRAGMA table_info(stories)")}
+    for col, typ in (("buzz", "REAL DEFAULT 0"), ("buzz_note", "TEXT DEFAULT ''"), ("buzz_day", "TEXT DEFAULT ''")):
+        if col not in have:
+            con.execute(f"ALTER TABLE stories ADD COLUMN {col} {typ}")
+    con.commit()
     return con
 
 
@@ -171,6 +178,8 @@ class Candidate:
     published: dt.datetime
     weight: float = 1.0
     topic: str = ""          # set by a source that always belongs to one topic
+    buzz: float = 0.0        # estimated popularity today
+    buzz_note: str = ""
     score: float = 0.0
     category: str = ""
     region: str = "Global"
@@ -286,6 +295,74 @@ def balance(cands: list[Candidate], cfg: Settings) -> list[Candidate]:
         per_topic[c.category] = per_topic.get(c.category, 0) + 1
         per_source[c.source] = per_source.get(c.source, 0) + 1
     return picked
+
+
+# ---------------------------------------------------------------- what people are reading
+# No site shares its visitor numbers, so "most viewed" is estimated from two public signals:
+# 1. the sites' own "most read" lists (config.toml [[popular]]), and
+# 2. how many different sites are covering the same story today.
+
+STOP = set("""a an the and or of in on at to for with from by as is are was were be its it this that new
+how why what who into over after about their his her our your up out off than more most first
+architects architect architecture design designs designed studio building buildings""".split())
+
+
+def norm_url(u: str) -> str:
+    u = u.split("#")[0].split("?")[0].rstrip("/")
+    return re.sub(r"^https?://(www\.)?", "", u).lower()
+
+
+def sig_words(title: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 3 and w not in STOP}
+
+
+def most_read(cfg: Settings) -> dict[str, tuple[int, str]]:
+    """Reads each site's 'most read' list. Returns {normalised url: (rank, site name)}."""
+    out: dict[str, tuple[int, str]] = {}
+    for p in cfg.popular:
+        name, url, marker = p.get("name", "?"), p.get("url", ""), p.get("marker", "")
+        try:
+            r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
+            r.raise_for_status()
+            page = r.text
+            i = page.find(marker) if marker else 0
+            if i < 0:
+                print(f"  ! {name}: most-read list not found on the page")
+                continue
+            links = re.findall(p.get("link_pattern", r'href="(https?://[^"]+)"'), page[i:i + int(p.get("window", 6000))])
+            rank = 0
+            for link in links:
+                k = norm_url(link)
+                if k not in out:
+                    out[k] = (rank, name)
+                    rank += 1
+                if rank >= int(p.get("top", 10)):
+                    break
+            print(f"  {name}: {rank} most-read stories")
+        except Exception as e:
+            print(f"  ! {name}: could not read the most-read list ({e.__class__.__name__})")
+    return out
+
+
+def buzz_for(title: str, url: str, source: str, everything: list, popular: dict) -> tuple[float, str]:
+    score, notes = 0.0, []
+    hit = popular.get(norm_url(url))
+    if hit:
+        score += 10 - hit[0] * 0.5
+        notes.append(f"Most read on {hit[1]}")
+    mine = sig_words(title)
+    others = set()
+    for c in everything:
+        if c.source == source or not mine:
+            continue
+        theirs = sig_words(c.title)
+        shared = mine & theirs
+        if len(shared) >= 3 or (len(shared) >= 2 and len(shared) / max(1, min(len(mine), len(theirs))) >= 0.5):
+            others.add(c.source)
+    if others:
+        score += 3 * len(others)
+        notes.append(f"Covered by {len(others) + 1} sites")
+    return score, " · ".join(notes)
 
 
 # ---------------------------------------------------------------- AI picking (optional)
@@ -451,7 +528,9 @@ def run(cfg: Settings, dry: bool) -> int:
     con = db_open(cfg.out)
     print(f"Architecture News, {today}")
     print("Reading feeds...")
-    cands = [c for c in fetch_feeds(cfg, now) if not known(con, c.url, c.title)]
+    everything = fetch_feeds(cfg, now)
+    popular = most_read(cfg)
+    cands = [c for c in everything if not known(con, c.url, c.title)]
     seen, uniq = set(), []
     for c in cands:  # same story from two feeds
         k = title_key(c.title)
@@ -460,6 +539,8 @@ def run(cfg: Settings, dry: bool) -> int:
             uniq.append(c)
     for c in uniq:
         classify(c, cfg.rules)
+        c.buzz, c.buzz_note = buzz_for(c.title, c.url, c.source, everything, popular)
+        c.score += c.buzz
     kept = [c for c in uniq if not excluded(c, cfg.rules)]
     print(f"{len(uniq)} new candidates, {len(uniq) - len(kept)} left out by the exclude rules.")
 
@@ -474,7 +555,7 @@ def run(cfg: Settings, dry: bool) -> int:
 
     print(f"Picked {len(picked)} stories:")
     for c in picked:
-        print(f"  - [{c.category}] {c.title} ({c.source})")
+        print(f"  - [{c.category}] {c.title} ({c.source})" + (f"  [{c.buzz_note}]" if c.buzz_note else ""))
     if dry:
         return 0
 
@@ -491,14 +572,23 @@ def run(cfg: Settings, dry: bool) -> int:
         c.image_note = f"Photo from the story on {c.source}" if c.image else ""
         local = c.published.astimezone(cfg.tz)
         con.execute(
-            "INSERT INTO stories (id,url,title,title_key,summary,date,when_text,added,category,region,source,tags,image,image_note,score)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories (id,url,title,title_key,summary,date,when_text,added,category,region,source,tags,image,image_note,score,"
+            "buzz,buzz_note,buzz_day) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (sid, c.url, c.title, title_key(c.title), c.summary, local.strftime("%Y-%m-%d"),
              f"{local.day} {local:%b %Y}", today, c.category, c.region, c.source, ", ".join(c.tags),
-             c.image, c.image_note, c.score))
+             c.image, c.image_note, c.score, c.buzz, c.buzz_note, today if c.buzz else ""))
         con.commit()
         new_ids.append(sid)
         time.sleep(0.5)  # be polite to the sites
+    # Stories saved on earlier days can still be today's most read.
+    recent = (now - dt.timedelta(days=7)).astimezone(cfg.tz).strftime("%Y-%m-%d")
+    for r in con.execute("SELECT id, url, title, source FROM stories WHERE added >= ?", (recent,)).fetchall():
+        if r["id"] in new_ids:
+            continue
+        b, note = buzz_for(r["title"], r["url"], r["source"], everything, popular)
+        if b:
+            con.execute("UPDATE stories SET buzz=?, buzz_note=?, buzz_day=? WHERE id=?", (b, note, today, r["id"]))
+    con.commit()
     prune_photos(con, cfg, now)
     publish(con, cfg, today, new_ids)
     print(f"Added {len(new_ids)} stories. Dashboard: {cfg.out / 'index.html'}")

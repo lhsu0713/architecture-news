@@ -88,3 +88,12 @@ weight = 1.1
 name = "Wallpaper*"
 url = "https://www.wallpaper.com/feeds/architecture"
 weight = 0.7
+
+# ---- "Most read" lists, used to pick the big headline at the top ----
+# The page is read, and links found after `marker` are taken in order as the site's most-read stories.
+[[popular]]
+name = "The Architects' Journal"
+url = "https://www.architectsjournal.co.uk/"
+marker = "most-popular-layout"
+link_pattern = 'href="(https://www\.architectsjournal\.co\.uk/[a-z-]+/[^"]+)"'
+top = 8
