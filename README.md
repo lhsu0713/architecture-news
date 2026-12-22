@@ -40,13 +40,13 @@ GitHub Pages sites are always public. For a password-locked dashboard:
 1. Create a free account at https://dash.cloudflare.com and copy your **Account ID** (Account home > the three dots next to your account > Copy account ID).
 2. **My Profile > API Tokens > Create Token > Create Custom Token**, permission *Account > Cloudflare Pages > Edit*. Copy the token.
 3. In this repository: **Settings > Secrets and variables > Actions**.
-   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SITE_PASSWORD` (the password you want).
+   - Secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The password is `password` under `[website]` in `config.toml`.
    - Variables: `PUBLISH_CLOUDFLARE` = `true`.
 4. **Actions > Daily architecture news > Run workflow**.
 5. Open `https://architecture-news.pages.dev`. The browser asks for a user name and password: type anything as the name and
    your password. It remembers it. On a phone, add the page to your home screen.
 
-To change the password, change the `SITE_PASSWORD` secret and run the workflow again. This is simple protection, good for
+To change the password, edit `config.toml` and run the workflow again. This is simple protection, good for
 keeping a personal page out of sight; it isn't meant for secrets.
 
 To change sources or rules on GitHub, open the file in the repository, press the pencil icon, edit, and commit.
